@@ -33,12 +33,12 @@
 .more:hover{background:var(--line)}
 
 /* 하단 탭바 (모바일 전용 — 태블릿·데스크톱은 헤더 메뉴 사용) */
-.tabbar{position:fixed;bottom:0;left:0;right:0;margin-inline:auto;width:100%;max-width:var(--w);z-index:var(--z-hd);height:calc(var(--tab) + env(safe-area-inset-bottom));padding:0 var(--gut) env(safe-area-inset-bottom);display:flex;background:var(--pn);border-top:1px solid var(--line)}
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--w);z-index:var(--z-hd);height:calc(var(--tab) + env(safe-area-inset-bottom));padding:0 var(--gut) env(safe-area-inset-bottom);display:flex;background:var(--pn);border-top:1px solid var(--line)}
 .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--tx2);white-space:nowrap}
 .tabbar a.on{color:var(--brand)}
 
 /* 하단 고정 액션 */
-.cta-bar{position:fixed;bottom:0;left:0;right:0;margin-inline:auto;width:100%;max-width:var(--w);z-index:var(--z-hd);display:flex;gap:var(--sp2);padding:var(--sp3) var(--gut) calc(var(--sp3) + env(safe-area-inset-bottom));background:var(--pn);border-top:1px solid var(--line)}
+.cta-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--w);z-index:var(--z-hd);display:flex;gap:var(--sp2);padding:var(--sp3) var(--gut) calc(var(--sp3) + env(safe-area-inset-bottom));background:var(--pn);border-top:1px solid var(--line)}
 .cta-bar[hidden]{display:none}
 .cta-bar .btn{margin-top:0;flex:1}
 .cta-bar .btn.fit{flex:none;width:auto;padding:0 var(--sp4)}
@@ -75,15 +75,5 @@
 .info-list.plain li{display:block;padding:6px 0 6px 14px;position:relative;border:0;color:var(--tx2);font-size:var(--fs-cap);line-height:1.6}
 .info-list.plain li::before{content:"";position:absolute;left:2px;top:15px;width:4px;height:4px;border-radius:50%;background:var(--line2)}
 
-.offline{position:fixed;top:calc(var(--hd) + var(--st));left:0;right:0;margin-inline:auto;width:100%;max-width:var(--w);z-index:var(--z-top);padding:8px var(--gut);background:#3a4540;color:#fff;font-size:var(--fs-cap);line-height:1.4;text-align:center}
+.offline{position:fixed;top:calc(var(--hd) + var(--st));left:50%;transform:translateX(-50%);width:100%;max-width:var(--w);z-index:var(--z-top);padding:8px var(--gut);background:#3a4540;color:#fff;font-size:var(--fs-cap);line-height:1.4;text-align:center}
 .offline[hidden]{display:none}
-
-/* ---- 전 기종 대응 (iOS 사파리·안드로이드 크롬·가로 모드·키보드) ----
-   · 고정 요소는 transform 으로 가운데 정렬하지 않고 left/right:0 + margin:auto 로 맞춘다 (iOS 사파리에서 주소창이 움직일 때 transform 이 걸린 fixed 요소가 흔들리거나 밀리는 문제 방지)
-   · 키보드가 올라오면(보이는 높이가 크게 줄면) 하단 탭바·하단 버튼은 숨겨 입력 칸을 가리지 않게 한다
-   · 가로 모드처럼 낮은 화면에서는 탭바를 낮춘다 */
-body.kb-open .tabbar,body.kb-open .cta-bar,body.kb-open .totop{display:none}
-@media (max-height:520px){:root{--tab:48px;--bar:60px}.tabbar a{flex-direction:row;gap:6px;font-size:12px}.tabbar a .ico{width:18px;height:18px}}
-@media (max-width:340px){.tabbar{padding-inline:4px}.tabbar a{font-size:11px;letter-spacing:-.3px}}
-html{height:auto;overflow-y:auto}
-@supports (-webkit-touch-callout:none){.app{min-height:-webkit-fill-available}}

@@ -216,6 +216,3 @@
 .rt-card[data-type="fast"] .rt-bar i{background:#64748b}
 .rt-names{margin-top:var(--sp3);white-space:normal}
 .rt-names:empty{display:none}
-
-.sug .sug-msg{cursor:default;min-height:44px;display:flex;align-items:center;color:var(--tx2);font-size:var(--fs-cap);line-height:1.45}
-.sug .sug-msg.fail{color:var(--r4)}

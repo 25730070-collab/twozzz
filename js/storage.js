@@ -182,17 +182,6 @@ async function clearUserData() {
   if (remoteOn()) try { await apiCall('DELETE', '/api/me/data', undefined, true); } catch { failToast('서버의 제보·검색 기록은 지우지 못했어요'); }
 }
 
-/* 이 기기 초기화 : 이 사이트가 이 기기에 저장한 것(sd_ 키 전부 · 임시 저장 · 오프라인 캐시)을 모두 지우고 로그아웃한다.
-   서버 계정과 서버 DB 의 제보·검색 기록은 건드리지 않는다 (그건 '모두 삭제'·'회원 탈퇴'). 지운 뒤 처음 방문한 것처럼 시작한다. */
-async function resetThisDevice() {
-  const tk = (() => { try { return localStorage.getItem('sd_token'); } catch { return null; } })();
-  if (tk && typeof apiBase === 'function') { try { await Promise.race([fetch(apiBase() + '/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }), new Promise(ok => setTimeout(ok, 2500))]); } catch {} }
-  const wipe = st => { try { Object.keys(st).filter(k => k.startsWith('sd_')).forEach(k => st.removeItem(k)); } catch {} };
-  wipe(localStorage); wipe(sessionStorage);
-  try { if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch {}
-  try { if (navigator.serviceWorker) await Promise.all((await navigator.serviceWorker.getRegistrations()).map(r => r.unregister())); } catch {}
-}
-
 /* 사용자 제보 저장 — 로그인(회원 서버) 중이면 서버 DB 에 저장하고 서버가 정한 id 를 쓴다. 아니면(또는 서버가 안 될 때) 이 기기에만 저장하고 나중에 올린다 */
 async function addReport(r) {
   const base = { ...r, source: 'user', createdAt: nowText(), meta: userMeta(r.accidentCount) };

@@ -11,7 +11,6 @@
    POST   /api/reports · PUT /api/reports/:id · DELETE /api/reports/:id           → 내 제보
    POST   /api/recents · DELETE /api/recents/:id · DELETE /api/recents            → 최근 검색 (사람마다 10건)
    POST   /api/me/import           {reports, recents}                             → 기기에 있던 것을 계정으로 올리기
-   POST   /api/admin/login {id,password} · GET /api/admin/summary|users|reports · DELETE /api/admin/reports/:id|users/:id   → 관리자 (.env 의 ADMIN_ID·ADMIN_PASSWORD 를 정했을 때만 켜진다)
    GET    /api/health                                                             → 연결 확인 (프런트가 서버 유무를 알아본다)
 
    특정인을 알아낼 수 없게: 비밀번호는 scrypt+사람별 salt 해시 · 가입 여부가 응답/대기 시간/메일에 드러나지 않음 · 로그인 실패 이유 비공개 ·
@@ -288,78 +287,8 @@ export function createApp({ db, mailer, cfg = {} }) {
     recents: (await db.all('SELECT public_id, kind, q, origin, destination, searched_at FROM recent_searches WHERE user_id = ? ORDER BY searched_at DESC, id DESC', [a.id])).map(recentOut)
   });
 
-  /* ---------- 관리자 ----------
-     관리자 아이디·비밀번호는 코드에 쓰지 않고 server/.env 의 ADMIN_ID · ADMIN_PASSWORD 로만 정한다 (둘 다 없으면 관리자 기능은 꺼진다).
-     회원 가입 계정과는 별개이고, 비밀번호는 시작할 때 scrypt 해시로 바꿔 메모리에만 둔다. 로그인하면 8시간짜리 서명 토큰을 준다. */
-  const adminId = String(C.ADMIN_ID ?? '').trim(), adminOn = !!(adminId && C.ADMIN_PASSWORD);
-  if (adminOn) {
-    if (!/^[A-Za-z0-9_.-]{4,30}$/.test(adminId)) throw new Error('ADMIN_ID 는 영문·숫자·_.- 4~30자로 정해 주세요');
-    const bad = passwordProblem(C.ADMIN_PASSWORD, { email: adminId });
-    if (bad || String(C.ADMIN_PASSWORD).length < 10) throw new Error('ADMIN_PASSWORD 가 약해요: ' + (bad || '관리자 비밀번호는 10자 이상으로 정해 주세요'));
-  }
-  const adminHashP = adminOn ? hashPassword(String(C.ADMIN_PASSWORD)) : null;
-  const adminLimit = makeLimiter(5, 900_000, now);
-  const adminOnly = req => {
-    if (!adminOn) throw new HttpError(404, 'admin_off', '관리자 기능이 꺼져 있어요');
-    const m = /^Bearer\s+(\S{20,400})$/.exec(String(req.headers.authorization || ''));
-    const p = m && unsign(secret, m[1], now());
-    if (!p || p.adm !== 1) throw new HttpError(401, 'admin_required', '관리자 로그인이 필요해요');
-  };
-  const maskEmail = e => { const [l, d] = String(e).split('@'); return (l.length <= 2 ? l[0] + '*' : l.slice(0, 2) + '*'.repeat(Math.min(l.length - 2, 6))) + '@' + d; };
-  const adminRoutes = {
-    'POST /api/admin/login': async req => {
-      if (!adminOn) throw new HttpError(404, 'admin_off', '관리자 기능이 꺼져 있어요');
-      const b = await readJson(req);
-      if (!adminLimit(clientIp(req))) throw new HttpError(429, 'rate_admin', '시도가 너무 많아요. 15분 뒤에 다시 해 주세요');
-      const okPw = await verifyPassword(String(b.password ?? ''), await adminHashP);      // 아이디가 틀려도 같은 시간이 걸리게 비밀번호도 항상 확인한다
-      const okId = safeEqual(String(b.id ?? '').trim(), adminId);
-      if (!(okPw && okId)) throw new HttpError(401, 'bad_admin', '아이디 또는 비밀번호가 맞지 않아요');
-      const exp = now() + 8 * 3600_000;
-      return { ok: true, token: sign(secret, { adm: 1, exp }), expiresAt: exp };
-    },
-    'GET /api/admin/summary': async req => {
-      adminOnly(req);
-      const n = async sql => Number((await db.get(sql)).n), t = now();
-      const lastBatch = await db.get('SELECT ran_at, source, added, removed, changed, applied FROM batch_runs ORDER BY id DESC LIMIT 1');
-      return { ok: true, serverTime: t, db: db.kind, mail: mailer.kind,
-        users: await n('SELECT COUNT(*) AS n FROM users'),
-        usersWeek: Number((await db.get('SELECT COUNT(*) AS n FROM users WHERE created_at > ?', [t - 7 * 86400_000])).n),
-        reports: await n('SELECT COUNT(*) AS n FROM reports'), recents: await n('SELECT COUNT(*) AS n FROM recent_searches'),
-        sessions: Number((await db.get('SELECT COUNT(*) AS n FROM sessions WHERE expires_at > ?', [t])).n),
-        segments: await n('SELECT COUNT(*) AS n FROM segments'),
-        lastBatch: lastBatch ? { ranAt: Number(lastBatch.ran_at), source: lastBatch.source, added: Number(lastBatch.added), removed: Number(lastBatch.removed), changed: Number(lastBatch.changed), applied: !!Number(lastBatch.applied) } : null };
-    },
-    'GET /api/admin/users': async req => {
-      adminOnly(req);
-      const rows = await db.all('SELECT u.public_id AS pid, u.email AS email, u.nickname AS nickname, u.created_at AS created_at, u.last_login_at AS last_login_at, (SELECT COUNT(*) FROM reports r WHERE r.user_id = u.id) AS reports FROM users u ORDER BY u.created_at DESC, u.id DESC LIMIT 200');
-      return { ok: true, users: rows.map(r => ({ uid: r.pid, nickname: r.nickname, email: maskEmail(r.email), createdAt: Number(r.created_at), lastLoginAt: r.last_login_at === null ? null : Number(r.last_login_at), reports: Number(r.reports) })) };
-    },
-    'GET /api/admin/reports': async req => {
-      adminOnly(req);
-      const rows = await db.all('SELECT r.public_id AS pid, r.road_name AS road_name, r.address AS address, r.risk_level AS risk_level, r.accident_count AS accident_count, r.created_at AS created_at, u.nickname AS nickname FROM reports r JOIN users u ON u.id = r.user_id ORDER BY r.created_at DESC, r.id DESC LIMIT 200');
-      return { ok: true, reports: rows.map(r => ({ id: r.pid, roadName: r.road_name, address: r.address, riskLevel: Number(r.risk_level), accidentCount: r.accident_count === null ? null : Number(r.accident_count), createdAt: Number(r.created_at), by: r.nickname })) };
-    },
-    'DELETE /api/admin/reports/:id': async (req, id) => {
-      adminOnly(req);
-      const r = await db.run('DELETE FROM reports WHERE public_id = ?', [id]);
-      if (r.changes !== 1) throw new HttpError(404, 'not_found', '제보를 찾을 수 없어요');
-      return { ok: true };
-    },
-    'DELETE /api/admin/users/:id': async (req, id) => {
-      adminOnly(req);
-      const u = await db.get('SELECT id, email FROM users WHERE public_id = ?', [id]);
-      if (!u) throw new HttpError(404, 'not_found', '회원을 찾을 수 없어요');
-      await db.transaction(async tx => {
-        for (const sql of ['DELETE FROM reports WHERE user_id = ?', 'DELETE FROM recent_searches WHERE user_id = ?', 'DELETE FROM sessions WHERE user_id = ?']) await tx.run(sql, [u.id]);
-        await tx.run('DELETE FROM email_codes WHERE email = ?', [u.email]);
-        await tx.run('DELETE FROM users WHERE id = ?', [u.id]);
-      });
-      return { ok: true };
-    }
-  };
   const routes = {
-    ...adminRoutes,
-    'GET /api/health': async () => ({ ok: true, service: 'safe-drive', version: '0.6', db: db.kind, mail: mailer.kind, admin: adminOn }),
+    'GET /api/health': async () => ({ ok: true, service: 'safe-drive', version: '0.6', db: db.kind, mail: mailer.kind }),
     'POST /api/auth/request-code': requestCode,
     'POST /api/auth/verify-code': verifyCode,
     'POST /api/auth/signup': signup,
@@ -423,7 +352,7 @@ export function createApp({ db, mailer, cfg = {} }) {
   function findRoute(method, pathname) {
     const exact = routes[`${method} ${pathname}`];
     if (exact) return [exact, undefined];
-    const m = /^(\/api\/(?:reports|recents|admin\/reports|admin\/users))\/([a-z0-9_-]{6,40})$/.exec(pathname);
+    const m = /^(\/api\/(?:reports|recents))\/([a-z0-9_-]{6,40})$/.exec(pathname);
     const fn = m && routes[`${method} ${m[1]}/:id`];
     return fn ? [fn, m[2]] : [null];
   }

@@ -5,7 +5,7 @@
 // 사용법:  SERVICE_KEY=공공데이터포털_인증키 node tools/fetch_api.mjs
 // 선택:    YEARS=2019,...,2025  OUT=data/segments_api.json  ENDPOINT=...  (Node 18 이상)
 // 서울 25개 구를 구 단위로 돌며 전부 모은 뒤 project 필드 구조로 변환한다.
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const ENDPOINT = process.env.ENDPOINT || 'https://apis.data.go.kr/B552061/frequentzoneLg/getRestFrequentzoneLg';
@@ -47,7 +47,6 @@ async function main() {
   if (!key) { console.error('SERVICE_KEY 환경변수가 필요합니다.'); process.exit(1); }
   const k = key.includes('%') ? key : encodeURIComponent(key);
   const seen = new Map(); let sampleSaved = false;
-  const startedAt = new Date(), rawItems = [];                        // 받은 원본 레코드(가공 전) — 별도 JSON 으로도 저장한다
   for (const year of YEARS) {
     const before = seen.size;
     for (const gu of GUGUN) {
@@ -58,7 +57,7 @@ async function main() {
         let j; try { j = JSON.parse(text); } catch { console.error(`${year}년 구 ${gu}: JSON이 아닌 응답 →`, text.slice(0, 200)); break; }
         const { list, total } = itemsOf(j);
         if (!sampleSaved && list[0]) { sampleSaved = true; writeFileSync('data/api_sample.json', JSON.stringify(list.slice(0, 2).map(x => ({ ...x, geom_json: x.geom_json ? '(생략)' : x.geom_json })), null, 1)); console.log('API 응답 필드:', Object.keys(list[0]).join(', ')); }
-        list.filter(x => x && x.spot_cd).forEach(x => { rawItems.push({ searchYearCd: year, guGun: gu, ...x, geom_json: x.geom_json ? '(생략)' : x.geom_json }); seen.set(`${year}:${x.spot_cd}`, mapItem(x, year)); });
+        list.filter(x => x && x.spot_cd).forEach(x => seen.set(`${year}:${x.spot_cd}`, mapItem(x, year)));
         if (page * 100 >= total || list.length === 0) break;
       }
     }
@@ -70,15 +69,6 @@ async function main() {
   writeFileSync('data/segments_static.json', fmt(J));
   writeFileSync(OUT, fmt(A));
   console.log(`data/segments_static.json 저장: ${J.length}건 (J)`);
-  /* 원본 응답을 우리가 가공한 파일과 따로 저장 + 언제 받았는지 기록 (화면의 '데이터 관리'에서 시각을 보여 주고 내려받을 수 있게) */
-  const kst = d => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'medium' }).format(d);
-  const stamp = kst(startedAt).replace(/[-: ]/g, '').replace(/^(\d{8})(\d{6})$/, '$1_$2');
-  const rawFile = `data/raw/api_raw_${stamp}.json`;
-  mkdirSync('data/raw', { recursive: true });
-  const meta = { fetchedAt: startedAt.toISOString(), fetchedAtKST: kst(startedAt), endpoint: ENDPOINT, years: YEARS, rawCount: rawItems.length, savedJ: J.length, savedA: A.length, rawFile };
-  writeFileSync(rawFile, JSON.stringify({ meta, items: rawItems }, null, 1));
-  writeFileSync('data/api_meta.json', JSON.stringify(meta, null, 2) + '\n');
-  console.log(`원본 응답 ${rawItems.length}건 → ${rawFile} (받은 시각 ${meta.fetchedAtKST} KST)`);
   console.log(`${OUT} 저장: ${A.length}건 (A)` + (A.length < 200 || J.length < 100 ? ' ⚠ 기준(J 100 + A 200) 미달 — YEARS에 더 많은 해를 넣어 다시 실행' : ''));
 }
 

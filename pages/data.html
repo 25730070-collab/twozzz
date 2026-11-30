@@ -38,17 +38,6 @@
       <button class="btn dk" id="dlAll">전체 내려받기 (JSON)</button>
     </section>
 
-    <section class="section" id="apiBox">
-      <div class="section-hd"><h3>API 원본 데이터</h3></div>
-      <div class="box" style="margin-top:0">
-        <p class="mu" id="apiWhen">받은 시각을 확인하는 중…</p>
-        <p class="mu" id="apiInfo" style="margin-top:var(--sp1)"></p>
-        <button class="btn dk" id="dlApiRaw" type="button">API 원본 JSON 내려받기</button>
-        <button class="btn" id="dlApiNow" type="button">지금 화면의 API 데이터 내려받기 (시각 포함)</button>
-        <p class="note err" id="apiErr" role="alert" hidden></p>
-      </div>
-    </section>
-
     <section class="section">
       <div class="section-hd"><h3>데이터 구분</h3></div>
       <div class="list-box" id="flagList"></div>
@@ -73,15 +62,12 @@
           <input type="file" id="importFile" accept="application/json,.json" hidden>
           <button class="btn" id="copyBtn">복사</button>
           <button class="btn warn" id="clearBtn">모두 삭제</button>
-          <button class="btn warn" id="resetBtn">이 기기 초기화</button>
         </div>
         <p class="mu" style="margin-top:var(--sp3)">즐겨찾기는 기기마다 따로 저장돼요. 다른 기기로 옮기려면 여기서 복사한 뒤 그 기기에서 아래에 붙여넣으세요</p>
         <textarea class="in" id="pasteBox" rows="3" aria-label="가져올 JSON 붙여넣기" placeholder="복사한 JSON을 붙여넣어요" style="width:100%"></textarea>
         <div class="data-actions"><button class="btn" id="pasteBtn">붙여넣어 가져오기</button></div>
         <div class="state" id="state-confirm"><p class="note err">이 기기의 즐겨찾기와 (로그인 중이면) 서버의 제보·최근 검색이 모두 삭제돼요. 계속할까요?</p>
           <div class="data-actions"><button class="btn" id="clearNo">취소</button><button class="btn dk" id="clearYes">삭제</button></div></div>
-        <div class="state" id="state-reset"><p class="note err"><b>이 기기를 처음 상태로 되돌려요.</b> 즐겨찾기·최근 검색·내 제보·로그인 정보·장소 캐시·오프라인 저장본이 이 기기에서 모두 지워지고 로그아웃돼요. 서버 계정에 저장된 제보·검색 기록은 그대로예요. 계속할까요?</p>
-          <div class="data-actions"><button class="btn" id="resetNo">취소</button><button class="btn dk" id="resetYes">초기화</button></div></div>
         <div class="state" id="state-result"><p class="note ok" id="resultMsg"></p></div>
         <div class="state" id="state-error"><p class="note err" id="errorMsg"></p></div>
       </div>
