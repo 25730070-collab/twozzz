@@ -436,6 +436,26 @@ try {
     await ctx.close();
   }
 
+  {
+    const { ctx, mkPage } = await mkContext(await browser);
+    const p = await mkPage();
+    await p.goto(`${B}pages/my.html`); await p.waitForTimeout(500);
+    await p.evaluate(() => { localStorage.setItem('sd_favorites', JSON.stringify([{ id: 'fv_1', kind: 'route', origin: 'A', destination: 'B', savedAt: '11/30' }, { id: 'fv_2', kind: 'route', origin: 'C', destination: 'D', savedAt: '11/30' }])); localStorage.setItem('sd_recent', JSON.stringify([{ id: 'rc_1', kind: 'keyword', q: 'k', at: '11/30 10:00' }])); });
+    await p.reload(); await p.waitForTimeout(600);
+    check('마이: 즐겨찾기 탭에 전체 삭제 버튼이 있다', await p.locator('#clearAllFav').isVisible());
+    await p.click('#clearAllFav');
+    check('전체 삭제: 개수를 알려 주는 확인창이 먼저 뜬다', await p.locator('#cfModal.on').count() === 1 && (await p.locator('#cfP').innerText()).includes('2개'));
+    await p.click('#cfNo');
+    check('취소하면 즐겨찾기가 그대로다', (await p.evaluate(() => JSON.parse(localStorage.getItem('sd_favorites')).length)) === 2);
+    await p.click('#clearAllFav'); await p.click('#cfYes'); await p.waitForTimeout(300);
+    check('확인하면 즐겨찾기만 모두 지워지고 최근 검색은 남는다', (await p.evaluate(() => JSON.parse(localStorage.getItem('sd_favorites')).length)) === 0 && (await p.evaluate(() => JSON.parse(localStorage.getItem('sd_recent')).length)) === 1 && await p.locator('#state-save-empty').isVisible());
+    await p.click('#resetRow');
+    check('마이: "이 기기 초기화" 줄이 있고 확인창에 지워지는 것이 설명된다', (await p.locator('#cfP').innerText()).includes('로그아웃'));
+    await Promise.all([p.waitForURL(/index\.html|\/$/), p.click('#cfYes')]); await p.waitForTimeout(600);
+    check('마이에서 초기화하면 모든 저장값이 비고 홈으로 간다', await p.evaluate(() => { const e = v => v === null || v === '[]'; return e(localStorage.getItem('sd_recent')) && e(localStorage.getItem('sd_favorites')) && localStorage.getItem('sd_user') === null; }));
+    await ctx.close();
+  }
+
   /* 6. 오프라인 */
   section('오프라인');
   {

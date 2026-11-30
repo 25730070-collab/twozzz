@@ -68,10 +68,17 @@ function paint() {
   $('#state-save-empty').classList.toggle('on', favs.length === 0);
   $('#state-recent-empty').classList.toggle('on', recent.length === 0);
   $('#state-report-empty').classList.toggle('on', reports.length === 0);
-  $('#favoriteList').hidden = favs.length === 0;
+  $('#favWrap').hidden = favs.length === 0;
   $('#recentWrap').hidden = recent.length === 0;
   $('#reportWrap').hidden = reports.length === 0;
 }
+
+/* 확인 창 (삭제·초기화) */
+let cfAction = null;
+function ask(title, msg, okLabel, action) { $('#cfT').textContent = title; $('#cfP').textContent = msg; $('#cfYes').textContent = okLabel; $('#cfYes').disabled = false; cfAction = action; $('#cfModal').classList.add('on'); $('#cfNo').focus(); }
+function closeAsk() { $('#cfModal').classList.remove('on'); cfAction = null; }
+addEventListener('keydown', e => { if (e.key === 'Escape') closeAsk(); });
+document.addEventListener('click', e => { if (e.target.id === 'cfYes' && cfAction) { const f = cfAction; cfAction = null; Promise.resolve(f()).finally(() => { if (!location.pathname.endsWith('index.html')) $('#cfModal').classList.remove('on'); }); } });
 
 const KEY_OF = { fav: KEY.fav, recent: KEY.recent, report: KEY.report };
 const GET_OF = { fav: getFavs, recent: getRecent, report: getReports };
@@ -90,6 +97,9 @@ document.addEventListener('click', e => {
     paint(); return;
   }
   if (t.id === 'clearAllRecent') { clearRecent(); paint(); return; }
+  if (t.id === 'clearAllFav') return ask('즐겨찾기를 모두 삭제할까요?', `이 기기에 저장한 즐겨찾기 ${getFavs().length}개가 삭제돼요. 되돌릴 수 없어요.`, '삭제', () => { store.set(KEY.fav, []); paint(); toast('즐겨찾기를 모두 삭제했어요'); });
+  if (t.closest('#resetRow')) return ask('이 기기를 초기화할까요?', '즐겨찾기·최근 검색·내 제보·로그인 정보·장소 캐시·오프라인 저장본이 이 기기에서 모두 지워지고 로그아웃돼요. 서버 계정에 저장된 제보·검색 기록은 그대로예요.', '초기화', async () => { $('#cfYes').disabled = true; $('#cfYes').textContent = '초기화 중…'; await resetThisDevice(); location.replace('../index.html'); });
+  if (t.id === 'cfNo' || t.id === 'cfModal') return closeAsk();
   if (t.id === 'profileBtn') {
     if (t.dataset.action === 'logout') openLogoutConfirm();
     else location.href = 'signup.html';
