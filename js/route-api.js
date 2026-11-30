@@ -25,6 +25,8 @@ function apiMessage(e) {
   if (e instanceof TypeError) return '네트워크에 연결할 수 없어요. 연결을 확인하고 다시 시도해 주세요';
   return e && e.message ? e.message : '알 수 없는 오류가 났어요';
 }
+/* 실패 종류: notfound(검색 결과 없음) · api(길찾기 서비스에 연결 못 함) · gps(내 위치 못 씀) — 화면이 종류별로 다른 안내를 보여 준다 */
+const kindErr = (kind, msg) => Object.assign(new Error(msg), { kind });
 const auth = () => ({ Authorization: `KakaoAK ${CONFIG.KAKAO_REST_KEY}` });
 
 /* ---------- 장소 → 좌표 ---------- */
@@ -48,14 +50,14 @@ async function resolvePlace(name) {
   if (known) return { name, ll: known };
   if (name === '내 위치') {
     return new Promise((ok, no) => navigator.geolocation
-      ? navigator.geolocation.getCurrentPosition(p => ok({ name, ll: [p.coords.latitude, p.coords.longitude] }), () => no(new Error('위치 권한이 없어 내 위치를 쓸 수 없어요')), { enableHighAccuracy: true, timeout: 8000 })
-      : no(new Error('이 기기에서는 내 위치를 쓸 수 없어요')));
+      ? navigator.geolocation.getCurrentPosition(p => ok({ name, ll: [p.coords.latitude, p.coords.longitude] }), () => no(kindErr('gps', '위치 권한이 없어 내 위치를 쓸 수 없어요')), { enableHighAccuracy: true, timeout: 8000 })
+      : no(kindErr('gps', '이 기기에서는 내 위치를 쓸 수 없어요')));
   }
   let j;
   try { j = await http('GET', `${CONFIG.LOCAL_SEARCH_URL}?query=${encodeURIComponent(name)}&size=1`, { headers: auth() }); }
-  catch (e) { throw new Error(apiMessage(e)); }
+  catch (e) { throw kindErr('api', apiMessage(e)); }
   const d = j.documents && j.documents[0];
-  if (!d) throw new Error('장소를 찾지 못했어요: ' + name);
+  if (!d) throw kindErr('notfound', '장소를 찾지 못했어요: ' + name);
   return { name: d.place_name, ll: [Number(d.y), Number(d.x)] };
 }
 
@@ -138,7 +140,7 @@ function detourWaypoints(route, tried, maxHazards) {
 }
 
 async function liveRoutes(oName, dName, onStage, opts = {}) {
-  if (!LIVE()) throw new Error('경로 서비스에 아직 연결되지 않았어요');
+  if (!LIVE()) throw kindErr('api', '경로 서비스에 아직 연결되지 않았어요');
   const say = m => { try { onStage && onStage(m); } catch {} };
   say('출발지와 도착지 위치를 찾는 중…');
   const [o, d] = [await resolvePlace(oName), await resolvePlace(dName)];
@@ -153,7 +155,7 @@ async function liveRoutes(oName, dName, onStage, opts = {}) {
     kakaoCall(o.ll, d.ll, { priority: 'RECOMMEND', alternatives: true }, onErr),
     kakaoCall(o.ll, d.ll, { priority: 'DISTANCE', alternatives: true }, onErr)])).flat();
   const cands = uniqueRoutes(base);
-  if (!cands.length) throw new Error(lastErr ? apiMessage(lastErr) : '이 출발지와 도착지 사이의 경로를 받지 못했어요');
+  if (!cands.length) throw kindErr(lastErr ? 'api' : 'notfound', lastErr ? apiMessage(lastErr) : '이 출발지와 도착지 사이의 경로를 받지 못했어요');
   let routes = cands.map(toRoute);
   const fast = [...routes].sort((a, b) => a.minutes - b.minutes)[0];
   const limit = fast.minutes * CONFIG.SAFE_TIME_LIMIT;

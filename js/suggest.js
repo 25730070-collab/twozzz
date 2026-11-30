@@ -11,6 +11,8 @@ function attachSuggest(input, { onPick } = {}) {
     ul.innerHTML = items.map((it, i) => `<li role="option" data-i="${i}" aria-selected="${i === act}" class="${i === act ? 'on' : ''}"><b>${esc(it.name)}</b><span>${esc(it.addr)}</span></li>`).join('');
   };
   const open = () => { paint(); ul.hidden = false; input.setAttribute('aria-expanded', 'true'); };
+  /* 후보가 없을 때 : 없음(결과 없음)과 실패(서비스 연결 안 됨)를 구분해 한 줄 안내를 보여 준다 (고를 수는 없다) */
+  const note = (cls, text) => { items = []; act = -1; ul.innerHTML = `<li class="sug-msg ${cls}" role="status" aria-live="polite">${text}</li>`; ul.hidden = false; input.setAttribute('aria-expanded', 'false'); };
   const pick = i => {
     const it = items[i]; if (!it) return;
     picking = true; input.value = it.name; rememberPlace(it.name, it.ll); close();
@@ -24,11 +26,14 @@ function attachSuggest(input, { onPick } = {}) {
     const q = input.value.trim();
     if (q.length < 2 || q === '내 위치') return close();
     timer = setTimeout(async () => {
-      const my = ++seq; let r = [];
-      try { r = await searchPlaces(q); } catch (e) { console.warn('장소 검색 실패:', e.message); }
+      const my = ++seq; let r = [], failed = false;
+      try { r = await searchPlaces(q); } catch (e) { failed = true; console.warn('장소 검색 실패:', e.message); }
       if (my !== seq) return;                                                         // 더 새로운 입력이 있으면 이전 결과는 버린다
       items = r; act = -1;
-      if (items.length) open(); else close();
+      if (items.length) open();
+      else if (failed) note('fail', '장소 검색에 연결하지 못했어요. 입력한 이름으로 바로 검색할 수 있어요');
+      else if (typeof CONFIG !== 'undefined' && CONFIG.KAKAO_REST_KEY) note('none', `‘${esc(q)}’ 검색 결과가 없어요. 동·건물·역 이름으로 다시 입력해 보세요`);
+      else close();                                                                   // 장소 검색 키가 없으면 조용히 닫는다 (자동완성 없이 쓰는 모드)
     }, 250);
   });
   input.addEventListener('keydown', e => {
@@ -37,7 +42,7 @@ function attachSuggest(input, { onPick } = {}) {
     else if (e.key === 'Enter' && act >= 0) { e.preventDefault(); e.stopImmediatePropagation(); pick(act); }   // 후보를 고른 Enter는 '경로 비교 시작'으로 넘어가지 않게
     else if (e.key === 'Escape') { e.preventDefault(); close(); }          // 목록만 닫는다 (type=search 의 Esc 기본 동작은 입력 내용을 지워 버리므로 막는다)
   }, true);
-  ul.addEventListener('pointerdown', e => { const li = e.target.closest('li'); if (!li) return; e.preventDefault(); pick(Number(li.dataset.i)); });   // 입력창이 포커스를 잃기 전에 처리
+  ul.addEventListener('pointerdown', e => { const li = e.target.closest('li:not(.sug-msg)'); if (!li) return; e.preventDefault(); pick(Number(li.dataset.i)); });   // 입력창이 포커스를 잃기 전에 처리
   input.addEventListener('blur', () => setTimeout(close, 150));
 }
 

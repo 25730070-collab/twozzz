@@ -48,7 +48,7 @@ async function mkContext(browser, { stub = false, width = 393, keyOk = true, dir
   await ctx.route('**/dapi.kakao.com/**', r => {
     const q = decodeURIComponent(new URL(r.request().url()).searchParams.get('query')); log.local.push(q);
     const docs = Object.entries(PLACES).filter(([n]) => n.includes(q)).map(([n, c]) => ({ place_name: n, x: String(c[0]), y: String(c[1]), road_address_name: '서울 시험 주소', address_name: '' }));
-    r.fulfill({ json: { documents: docs.length ? docs : [{ place_name: q, x: '127.0276', y: '37.4979', address_name: '' }] } });
+    r.fulfill({ json: { documents: docs.length || q.includes('없는곳') ? docs : [{ place_name: q, x: '127.0276', y: '37.4979', address_name: '' }] } });
   });
   await ctx.route('**/apis-navi.kakaomobility.com/**', r => {
     const sp = new URL(r.request().url()).searchParams;
@@ -115,7 +115,7 @@ try {
     check('더 안전한 길이 없으면 솔직하게 알린다', (await p.textContent('#verdict')).includes('더 안전한 길을 찾지 못했어요'));
     check('출발지·도착지 근처라 피하기 어려운 지점을 설명한다', (await p.textContent('#verdict')).includes('어떤 길로 가도'));
     check('같은 경로일 땐 고르는 카드 없이 설명 상자에 시간·거리·사고가 합쳐진다', (await p.locator('.rt-card').count()) === 0 && (await p.locator('#verdict .delta > div').count()) === 3);
-    check('설명 상자는 지도 바로 아래에 있다', await p.evaluate(() => document.getElementById('cmpMap').nextElementSibling.id === 'verdict'));
+    check('경로 선택 근거 상자는 지도 바로 아래에, 그다음이 요약이다', await p.evaluate(() => { const m = document.getElementById('cmpMap'); return m.nextElementSibling.id === 'avoidBox' && m.nextElementSibling.nextElementSibling.id === 'verdict'; }));
     await ctx.close();
   }
   {
@@ -125,6 +125,20 @@ try {
     check('키 오류(401)는 원인을 알려 주는 문구로 보인다', (await p.locator('.empty').innerText()).includes('카카오에서 요청을 받아 주지 않았어요'));
     check('오류 카드는 제목 아래에 놓인다', await p.evaluate(() => [...document.querySelector('main').children].findIndex(e => e.classList.contains('route-title')) < [...document.querySelector('main').children].findIndex(e => e.classList.contains('empty'))));
     check('오류에서는 즐겨찾기·공유 줄이 숨고 다시 시도 버튼이 있다', await p.locator('#favRow').isHidden() && (await p.locator('#retryRoute').count()) === 1);
+    check('API 연결 실패: 제목·종류 표시와 함께 위험 구간만 볼 수 있는 길을 준다', (await p.locator('.empty').innerText()).includes('길찾기 서비스에 연결하지 못했어요') && (await p.locator('.empty').getAttribute('data-fail')) === 'api' && (await p.locator('.empty a[href$="list.html"]').count()) === 1);
+    await ctx.close();
+  }
+  {
+    const { ctx, mkPage } = await mkContext(await browser);
+    const p = await mkPage();
+    await p.goto(compareUrl('강남역', '없는곳')); await p.waitForSelector('.empty', { timeout: 15000 });
+    check('검색 결과 없음: 전용 제목과 입력 요령을 보여 주고 다시 시도 대신 다시 입력하기만 둔다', (await p.locator('.empty').innerText()).includes('검색 결과가 없어요') && (await p.locator('.empty').getAttribute('data-fail')) === 'notfound' && (await p.locator('#retryRoute').count()) === 0);
+    await p.goto(`${B}index.html`); await p.waitForSelector('#ro');
+    await p.fill('#ro', '없는곳'); await p.waitForSelector('#sug-ro .sug-msg', { timeout: 4000 });
+    check('자동완성: 결과가 없으면 한 줄 안내가 보이고 고를 수는 없다', (await p.locator('#sug-ro .sug-msg.none').innerText()).includes('검색 결과가 없어요') && (await p.locator('#sug-ro li:not(.sug-msg)').count()) === 0);
+    await ctx.route('**/dapi.kakao.com/**', r => r.fulfill({ status: 500, json: { msg: 'down' } }));
+    await p.fill('#rd', '서울역x'); await p.waitForSelector('#sug-rd .sug-msg.fail', { timeout: 4000 });
+    check('자동완성: 장소 검색 서비스가 끊기면 연결 실패 안내가 보인다', (await p.locator('#sug-rd .sug-msg.fail').innerText()).includes('연결하지 못했어요'));
     await ctx.close();
   }
 
@@ -381,6 +395,47 @@ try {
     await ctx.close();
   }
 
+  /* 5c. API 원본 내려받기 · 이 기기 초기화 */
+  section('API 원본 JSON · 이 기기 초기화');
+  {
+    const { ctx, mkPage } = await mkContext(await browser);
+    const meta = { fetchedAt: '2026-11-30T05:00:00.000Z', fetchedAtKST: '2026-11-30 14:00:00', endpoint: 'https://example/api', years: ['2024', '2025'], rawCount: 2, savedJ: 1, savedA: 1, rawFile: 'data/raw/test_raw.json' };
+    await ctx.route('**/data/api_meta.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(meta) }));
+    await ctx.route('**/data/raw/test_raw.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ meta, items: [{ spot_cd: '1' }, { spot_cd: '2' }] }) }));
+    const p = await mkPage(); const read = async dl => JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+    await p.goto(`${B}pages/data.html`); await p.waitForSelector('#dsList .dl'); await p.waitForTimeout(300);
+    check('API 받은 시각이 한국 시간으로 보인다', (await p.textContent('#apiWhen')).includes('2026-11-30 14:00:00'));
+    const [r1] = await Promise.all([p.waitForEvent('download'), p.click('#dlApiRaw')]);
+    const jr = await read(r1);
+    check('API 원본 JSON: 받은 시각이 파일명에 들어가고 원본 레코드가 그대로 들어 있다', r1.suggestedFilename() === 'safedrive_api_raw_20261130_140000.json' && jr.items.length === 2 && jr.meta.fetchedAtKST === '2026-11-30 14:00:00');
+    const [r2] = await Promise.all([p.waitForEvent('download'), p.click('#dlApiNow')]);
+    const jn = await read(r2);
+    check('지금 화면의 API 데이터: 내려받은 시각이 파일명·내용에 있고 건수가 A 데이터와 같다', /^safedrive_api_\d{8}_\d{6}\.json$/.test(r2.suggestedFilename()) && !!jn.meta.exportedAtLocal && jn.meta.apiFetchedAtKST === '2026-11-30 14:00:00' && jn.rows.length === DA.length && jn.meta.count === DA.length);
+    await ctx.close();
+  }
+  {
+    const { ctx, mkPage } = await mkContext(await browser);
+    const p = await mkPage();
+    await p.goto(`${B}pages/data.html`); await p.waitForSelector('#dsList .dl'); await p.waitForTimeout(300);
+    check('받은 시각 기록이 없으면 안내 문구가 보이고, 원본 내려받기는 오류 문구로 알려 준다', (await p.textContent('#apiWhen')).includes('기록이 아직 없어요') && await (async () => { await p.click('#dlApiRaw'); return (await p.locator('#apiErr').innerText()).includes('아직 없어요'); })());
+    await ctx.close();
+  }
+  {
+    const { ctx, mkPage } = await mkContext(await browser);
+    const p = await mkPage();
+    await p.goto(`${B}pages/data.html`); await p.waitForSelector('#dsList .dl');
+    await p.evaluate(() => { localStorage.setItem('sd_favorites', JSON.stringify([{ id: 'fv_1', kind: 'route', origin: 'A', destination: 'B' }])); localStorage.setItem('sd_reports', JSON.stringify([{ segmentId: 'user-x', roadName: 'r', address: 'a', riskLevel: 2, source: 'user' }])); localStorage.setItem('sd_recent', JSON.stringify([{ id: 'rc_1', kind: 'keyword', q: 'k' }])); localStorage.setItem('sd_user', JSON.stringify({ nickname: 'n' })); localStorage.setItem('sd_token', 'tok'); localStorage.setItem('sd_places', '{"a":[1,2]}'); sessionStorage.setItem('sd_flash', 'x'); });
+    await p.click('#resetBtn');
+    check('이 기기 초기화: 무엇이 지워지는지 설명하는 확인 문구가 먼저 보인다', await p.locator('#state-reset').isVisible() && (await p.locator('#state-reset').innerText()).includes('로그아웃'));
+    await p.click('#resetNo');
+    check('취소하면 아무것도 지워지지 않는다', await p.locator('#state-reset').isHidden() && (await p.evaluate(() => JSON.parse(localStorage.getItem('sd_favorites')).length)) === 1);
+    await p.click('#resetBtn'); await Promise.all([p.waitForURL(/index\.html|\/$/), p.click('#resetYes')]); await p.waitForTimeout(800);
+    const left = await p.evaluate(() => ({ fav: localStorage.getItem('sd_favorites'), rep: localStorage.getItem('sd_reports'), rec: localStorage.getItem('sd_recent'), user: localStorage.getItem('sd_user'), tok: localStorage.getItem('sd_token'), pl: localStorage.getItem('sd_places'), fl: sessionStorage.getItem('sd_flash') }));
+    const empty = v => v === null || v === '[]';
+    check('이 기기 초기화: 즐겨찾기·제보·최근 검색·로그인·장소 캐시·임시 저장이 모두 비고 홈으로 돌아간다', empty(left.fav) && empty(left.rep) && empty(left.rec) && left.user === null && left.tok === null && left.pl === null && left.fl === null, JSON.stringify(left));
+    await ctx.close();
+  }
+
   /* 6. 오프라인 */
   section('오프라인');
   {
@@ -444,7 +499,7 @@ try {
   section('가입 · 로그인 · 탈퇴 · 기기 간 저장 (실제 회원 서버 + DB 와 함께)');
   {
     const port = 35000 + Math.floor(Math.random() * 900);
-    const child = spawn(process.execPath, ['--no-warnings', path.join(ROOT, 'server', 'index.js')], { env: { ...process.env, PORT: String(port), DB: 'sqlite', SQLITE_PATH: ':memory:', APP_SECRET: 'e2e'.repeat(12), RESEND_COOLDOWN_S: '2', DEV_SHOW_CODE: '', NODE_ENV: '', SMTP_HOST: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, ['--no-warnings', path.join(ROOT, 'server', 'index.js')], { env: { ...process.env, PORT: String(port), DB: 'sqlite', SQLITE_PATH: ':memory:', APP_SECRET: 'e2e'.repeat(12), RESEND_COOLDOWN_S: '2', DEV_SHOW_CODE: '', NODE_ENV: '', SMTP_HOST: '', ADMIN_ID: 'e2e_admin', ADMIN_PASSWORD: 'E2eAdminPass2026' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = ''; child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; });
     const codes = () => [...out.matchAll(/제목: \[Safe Drive\] .+? 인증번호 (\d{6})/g)].map(m => m[1]);
     const nextCode = async n => { for (let i = 0; i < 100 && codes().length <= n; i++) await new Promise(r => setTimeout(r, 100)); return codes()[n]; };
@@ -544,6 +599,20 @@ try {
       await p.fill('#nickname', '안전운전'); await p.fill('#email', 'tester@example.com'); await p.waitForTimeout(2300); await p.click('#sendCode'); await p.waitForTimeout(600);
       check('탈퇴 뒤에는 같은 이메일·닉네임으로 다시 가입할 수 있다', (await p.locator('#state-code-sent.on').count()) === 1);
       await ctx.close(); await ctx2.close();
+      /* 관리자 화면 */
+      {
+        const { ctx: actx, p: ap } = await mk();
+        await ap.goto(S + 'pages/admin.html'); await ap.waitForTimeout(700);
+        check('관리자: 처음에는 로그인 칸만 보이고 관리 내용은 숨겨져 있다', await ap.locator('#admForm').isVisible() && await ap.locator('#admBody').isHidden());
+        await ap.fill('#admId', 'e2e_admin'); await ap.fill('#admPw', 'wrong-password9'); await ap.click('#admGo'); await ap.waitForTimeout(500);
+        check('관리자: 틀리면 이유를 구분하지 않는 오류가 보인다', (await ap.locator('#admErr').innerText()).includes('아이디 또는 비밀번호'));
+        await ap.fill('#admPw', 'E2eAdminPass2026'); await ap.click('#admGo'); await ap.waitForSelector('#admBody:not([hidden])', { timeout: 5000 });
+        check('관리자: 로그인하면 요약·회원·제보가 보이고 회원은 가려진 이메일로 나온다', (await ap.locator('#admKpi .kpi').count()) === 6 && !(await ap.textContent('#admUsers')).includes('Tester@Example.com'));
+        check('관리자: 토큰은 탭을 닫으면 사라지는 sessionStorage 에만 있다', await ap.evaluate(() => !!sessionStorage.getItem('sd_admin') && !localStorage.getItem('sd_admin')));
+        await ap.click('#admOut');
+        check('관리자: 로그아웃하면 다시 로그인 칸이 보인다', await ap.locator('#admForm').isVisible());
+        await actx.close();
+      }
     } finally { child.kill(); }
   }
 

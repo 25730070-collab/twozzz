@@ -49,7 +49,7 @@ function paint() {
     : '<p class="mu">점검 결과가 없어요</p>';
 }
 
-const show = id => $$('#state-confirm,#state-result,#state-error').forEach(s => s.classList.toggle('on', s.id === id));
+const show = id => $$('#state-confirm,#state-reset,#state-result,#state-error').forEach(s => s.classList.toggle('on', s.id === id));
 
 document.addEventListener('click', async e => {
   const t = e.target;
@@ -62,6 +62,9 @@ document.addEventListener('click', async e => {
   }
   if (t.id === 'clearBtn') show('state-confirm');
   if (t.id === 'clearNo') show('');
+  if (t.id === 'resetBtn') show('state-reset');
+  if (t.id === 'resetNo') show('');
+  if (t.id === 'resetYes') { t.disabled = true; t.textContent = '초기화 중…'; await resetThisDevice(); location.replace('../index.html'); }
   if (t.id === 'clearYes') { await clearUserData(); show('state-result'); $('#resultMsg').textContent = '내 데이터를 모두 삭제했어요'; paint(); }
 });
 
@@ -91,6 +94,37 @@ $('#copyBtn').addEventListener('click', async () => {
   catch { $('#pasteBox').value = text; $('#pasteBox').select(); show('state-result'); $('#resultMsg').textContent = '복사 권한이 없어서 아래 칸에 채웠어요. 직접 복사해 주세요'; }
 });
 $('#pasteBtn').addEventListener('click', () => { const v = $('#pasteBox').value.trim(); if (v) doImport(v); else { show('state-error'); $('#errorMsg').textContent = '붙여넣을 내용이 없어요'; } });
+
+/* ---------- API 원본 데이터 : 공공데이터 API 에서 받은 그대로(가공 전)의 별도 JSON 과, 언제 받았는지 ---------- */
+let apiMeta = null;
+const pad = n => String(n).padStart(2, '0');
+const stampOf = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+const whenText = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+fetch('../data/api_meta.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(m => {
+  apiMeta = m;
+  $('#apiWhen').innerHTML = `<b>API에서 받은 시각</b> · ${esc(m.fetchedAtKST || m.fetchedAt)} (한국 시간)`;
+  $('#apiInfo').textContent = `${(m.years || []).join(', ')}년 · 원본 ${m.rawCount}건 → 화면용 J ${m.savedJ}건 + A ${m.savedA}건으로 가공`;
+}).catch(() => {
+  $('#apiWhen').textContent = '받은 시각 기록이 아직 없어요 (tools/fetch_api.mjs 를 실행하면 기록돼요)';
+  $('#apiInfo').textContent = '';
+});
+const apiErr = m => { const e = $('#apiErr'); e.textContent = m || ''; e.hidden = !m; };
+document.addEventListener('click', async e => {
+  if (e.target.id === 'dlApiRaw') {
+    apiErr('');
+    if (!apiMeta || !apiMeta.rawFile) return apiErr('API 원본 파일이 아직 없어요. tools/fetch_api.mjs 를 실행해 데이터를 받으면 생겨요');
+    try {
+      const r = await fetch('../' + apiMeta.rawFile, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(), at = apiMeta.fetchedAtKST ? apiMeta.fetchedAtKST.replace(/[-: ]/g, '').replace(/^(\d{8})(\d{6})$/, '$1_$2') : stampOf(new Date());
+      download(`safedrive_api_raw_${at}.json`, j);
+    } catch (x) { apiErr('원본 파일을 불러오지 못했어요 (' + x.message + '). 배포 주소에서 열었는지 확인해 주세요'); }
+  }
+  if (e.target.id === 'dlApiNow') {
+    apiErr(''); const now = new Date(), rowsA = contentOf('segments_api');
+    if (!rowsA.length) return apiErr('내려받을 API 데이터가 없어요');
+    download(`safedrive_api_${stampOf(now)}.json`, { meta: { kind: 'API 구간 데이터(A) · 화면용으로 가공된 것', exportedAt: now.toISOString(), exportedAtLocal: whenText(now), apiFetchedAtKST: apiMeta ? apiMeta.fetchedAtKST : null, count: rowsA.length }, rows: rowsA });
+  }
+});
 
 Promise.all([fetch('../data/data_manifest.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), loadAllHazards()])
   .then(([m, r]) => { manifest = m; rows = r; $('#state-loading').classList.remove('on'); paint(); })

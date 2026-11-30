@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" type="image/png" href="../asset/icon-192.png">
+  <link rel="apple-touch-icon" href="../asset/icon-180.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Safe Drive">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Safe Drive · 관리자</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body data-page="admin" data-base="">
+<div class="app">
+  <header class="app-header"></header>
+  <div class="subhead"><button class="ic" id="backBtn" data-fallback="my.html" aria-label="뒤로">←</button><b>관리자</b><span class="right"></span></div>
+
+  <div class="subhead"><button class="ic" id="backBtn" data-fallback="my.html" aria-label="뒤로">←</button><b>관리자</b><span class="right"></span></div>
+  <main class="page">
+    <section class="box" id="loginBox">
+      <h3>관리자 로그인</h3>
+      <p class="mu sec-sub">관리자 아이디와 비밀번호는 서버 설정(.env)에서 정해요. 일반 회원 계정과는 별개예요.</p>
+      <form id="admForm" autocomplete="off">
+        <input class="in" id="admId" type="text" placeholder="관리자 아이디" aria-label="관리자 아이디" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <input class="in" id="admPw" type="password" placeholder="비밀번호" aria-label="관리자 비밀번호" autocomplete="current-password">
+        <p class="note err" id="admErr" role="alert" hidden></p>
+        <button class="btn dk" id="admGo" type="submit">로그인</button>
+      </form>
+    </section>
+    <div class="state" id="admOff"></div>
+
+    <div id="admBody" hidden>
+      <div class="data-actions" style="justify-content:space-between;align-items:center"><p class="mu" id="admAt"></p><button class="chip" id="admOut" type="button">로그아웃</button></div>
+      <div class="kpis" id="admKpi"></div>
+      <section class="box"><h3>시스템 상태</h3><div id="admSys" class="mu"></div></section>
+      <section class="box"><h3>회원</h3><p class="mu sec-sub">이메일은 일부만 보여요 · 최근 가입 200명까지</p><div id="admUsers"></div></section>
+      <section class="box"><h3>제보</h3><p class="mu sec-sub">최근 200건까지 · 부적절한 제보는 삭제할 수 있어요</p><div id="admReports"></div></section>
+    </div>
+  </main>
+
+  <nav class="tabbar"></nav>
+</div>
+
+<div class="modal" id="admModal" role="dialog" aria-modal="true" aria-label="삭제 확인"><div class="modal-box"><h3 id="admModalT"></h3><p class="mu" id="admModalP"></p>
+  <div class="row"><button class="btn" id="admNo" type="button">취소</button><button class="btn dk" id="admYes" type="button">삭제</button></div></div></div>
+
+<script src="../js/storage.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/config.local.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/admin.js"></script>
+</body>
+</html>
