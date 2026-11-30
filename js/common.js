@@ -101,7 +101,7 @@ function emptyState({ title, tips = [], actions = [] }) {
 function segCard(s) {
   return `<div class="card" data-href="${segUrl(s.segmentId)}" data-segment-id="${s.segmentId}">
     <div><b class="roadName">${esc(s.roadName)}</b>
-      <p class="mu">${guOf(s)}${isNil(s.year) ? '' : ` · ${yearText(s)}`} · ${isNil(s.accidentCount) ? '사고 건수 정보 없음' : `사고 <span class="accidentCount">${s.accidentCount}</span>건`}</p></div>
+      <p class="mu">${guOf(s)}${isNil(s.year) || (s.years && s.years.length > 1) ? '' : ` · ${yearText(s)}`} · ${isNil(s.accidentCount) ? '사고 건수 정보 없음' : `${s.years && s.years.length > 1 ? '누적 ' : ''}사고 <span class="accidentCount">${s.accidentCount}</span>건`}</p></div>
     <span class="tags">${srcBadge(s)}${levelBadge(s.riskLevel)}</span></div>`;
 }
 

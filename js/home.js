@@ -16,7 +16,7 @@ function activate(id, fromMap) {
   $$('#topList .card').forEach(c => { const on = c.dataset.id === id; c.classList.toggle('on', on); c.setAttribute('aria-current', on ? 'true' : 'false'); });
   const f = $('#focusCard');
   f.hidden = false;
-  f.innerHTML = `<div><b class="roadName">${esc(s.roadName)}</b><p class="mu">${esc(s.address || guOf(s))} · 사고 ${s.accidentCount}건</p></div>${levelBadge(s.riskLevel)}<a class="btn dk" href="${segUrl(s.segmentId)}">상세 보기</a>`;
+  f.innerHTML = `<div><b class="roadName">${esc(s.roadName)}</b><p class="mu">${guOf(s)} · ${yearText(s)} · 사고 ${s.accidentCount}건</p></div>${levelBadge(s.riskLevel)}<a class="btn dk" href="${segUrl(s.segmentId)}">상세 보기</a>`;
   if (HM) { HM.map.setView([s.lat, s.lng], Math.max(HM.map.getZoom ? map.getZoom() : 14, 14), { animate: true }); const m = markers[id]; if (m) { m.setStyle({ radius: 11, weight: 3 }); m.bringToFront(); } }
   Object.entries(markers).forEach(([k, m]) => { if (k !== id) m.setStyle({ radius: 7, weight: 2 }); });
   if (fromMap) { const c = $(`#topList .card[data-id="${CSS.escape(id)}"]`); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
@@ -59,7 +59,7 @@ function paintData(rows) {
   $('#topList').innerHTML = window.__top.map((s, i) =>
     `<div class="card pick" role="button" tabindex="0" data-id="${esc(s.segmentId)}" data-href="${segUrl(s.segmentId)}" aria-label="${esc(s.roadName)} 지도에서 보기">
       <span class="rank-n ${i < 3 ? 'top' : ''}">${i + 1}</span>
-      <div><b class="roadName">${esc(s.roadName)}</b><p class="mu">${guOf(s)} · 사고 <span class="accidentCount">${s.accidentCount}</span>건</p></div>
+      <div><b class="roadName">${esc(s.roadName)}</b><p class="mu">${guOf(s)} · ${s.years && s.years.length > 1 ? '누적 ' : ''}사고 <span class="accidentCount">${s.accidentCount}</span>건</p></div>
       <span class="tags">${srcBadge(s)}${levelBadge(s.riskLevel)}</span></div>`).join('');
   paintMap(rows);
 

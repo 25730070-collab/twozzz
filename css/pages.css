@@ -247,3 +247,12 @@ input[aria-invalid="true"]{border-color:var(--r4)}
 .ev-l li:first-child{border-top:0}
 .ev-l li span{display:grid;min-width:0}
 .ev-l li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 수정: 검색창 × 중복 · 자동완성 목록이 아래 섹션에 가려지지 않게 · 선택 카드 간격 */
+.route-box input[type=search]::-webkit-search-cancel-button,.route-box input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.route-box{position:relative;z-index:30}
+.route-box .sug{z-index:40}
+.focus-card + .list-box{margin-top:var(--sp3)}
+.list-box .card.pick.on{box-shadow:none;background:var(--brand-t)}
+.list-box .card.pick.on .rank-n{background:var(--brand);color:#fff}
+.list-box .card.pick.on{margin:0 calc(var(--sp4) * -1);padding-left:var(--sp4);padding-right:var(--sp4);border-radius:var(--rm)}
