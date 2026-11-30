@@ -53,7 +53,7 @@ const segUrl = id => `${BASE}detail.html?seg=${encodeURIComponent(id)}`;
 /* 위험도 표현: 4단계 이름 + 아이콘 + 등급 (색만으로 알리지 않는다). 등급 계산 기준은 그대로(사고 건수 사분위수) */
 const RISK_COLOR = { 1: '#16a34a', 2: '#facc15', 3: '#f59e0b', 4: '#ef4444' };
 const RISK_NAME = { 1: '안전', 2: '주의', 3: '위험', 4: '매우 위험' };
-const RISK_ICON = { 1: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2: '<path d="M12 7v6M12 17h.01"/>', 3: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', 4: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>' };
+const RISK_ICON = { 1: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2: '<path d="M12 5v9M12 19h.01"/>', 3: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', 4: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>' };
 const riskIcon = n => `<svg class="ico s" viewBox="0 0 24 24" aria-hidden="true">${RISK_ICON[n] || ''}</svg>`;
 const levelBadge = n => `<span class="bg r${n} riskLevel" data-risk="${n}" title="${n}등급 (4단계 중)">${riskIcon(n)}${RISK_NAME[n] || n + '등급'}</span>`;
 
@@ -101,7 +101,7 @@ function emptyState({ title, tips = [], actions = [] }) {
 function segCard(s) {
   return `<div class="card" data-href="${segUrl(s.segmentId)}" data-segment-id="${s.segmentId}">
     <div><b class="roadName">${esc(s.roadName)}</b>
-      <p class="mu">${guOf(s)}${isNil(s.year) ? '' : ` · ${yearText(s)}`} · ${isNil(s.accidentCount) ? '사고 건수 정보 없음' : `사고 <span class="accidentCount">${s.accidentCount}</span>건`}</p></div>
+      <p class="mu">${guOf(s)}${isNil(s.year) || (s.years && s.years.length > 1) ? '' : ` · ${yearText(s)}`} · ${isNil(s.accidentCount) ? '사고 건수 정보 없음' : `${s.years && s.years.length > 1 ? '누적 ' : ''}사고 <span class="accidentCount">${s.accidentCount}</span>건`}</p></div>
     <span class="tags">${srcBadge(s)}${levelBadge(s.riskLevel)}</span></div>`;
 }
 
@@ -116,7 +116,7 @@ document.addEventListener('click', e => {
 /* ---------- 공통 셸 : 글로벌 헤더 · 하단 탭바 · 로그아웃 확인 · 토스트 (모든 화면이 같은 코드로 만든다) ---------- */
 const HOME_PAGE = document.body.dataset.page === 'home';
 const HREF = { home: HOME_URL, list: `${BASE}list.html`, stats: `${BASE}stats.html`, route: `${BASE}route.html`, my: `${BASE}my.html`, data: `${BASE}data.html`, signup: `${BASE}signup.html` };
-const TAB_ON = { home: 'home', route: 'route', compare: 'route', preview: 'route', drive: 'route', list: 'list', detail: 'list', stats: 'stats', my: 'my', report: 'my', data: 'my', signup: 'my' };
+const TAB_ON = { home: 'home', route: 'route', compare: 'route', preview: 'route', drive: 'route', list: 'list', detail: 'list', stats: 'stats', my: 'my', report: 'my', data: 'my', signup: 'my', admin: 'my' };
 
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
@@ -251,15 +251,25 @@ const compareUrl = r => `${BASE}compare.html?${pair(r.origin, r.destination)}`;
 const previewUrl = (r, type) => `${BASE}preview.html?${pair(r.origin, r.destination)}&type=${type}`;
 const driveUrl = (r, type) => `${BASE}drive.html?${pair(r.origin, r.destination)}&type=${type}`;
 /* 경로를 만들 수 없을 때 표준 안내 */
+/* 경로 실패 화면 — 종류별로 무엇이 문제이고 무엇을 할 수 있는지 알려 준다.
+   notfound : 검색 결과 없음 (장소·경로를 못 찾음)  /  api : 길찾기 서비스(카카오)에 연결하지 못함  /  gps : 내 위치를 못 씀  /  그 밖 */
 function failView(e, back = '../index.html') {
   const l = $('#state-loading'); if (l) l.classList.remove('on');
-  const html = emptyState({ title: '경로를 만들 수 없어요',
-    tips: [esc(e && e.message ? e.message : String(e)), '출발지와 도착지를 확인하고 다시 시도해 주세요'], actions: [{ id: 'retryRoute', label: '다시 시도' }, { href: back, label: '다시 입력하기' }] });
+  const msg = e && e.message ? e.message : String(e);
+  const kind = (e && e.kind) || (/찾지 못했어요|받지 못했어요/.test(msg) ? 'notfound' : /연결|네트워크|서버|한도|키|서비스/.test(msg) ? 'api' : /위치/.test(msg) ? 'gps' : 'other');
+  const list = { href: `${BASE}list.html`, label: '위험 구간만 보기' };
+  const V = {
+    notfound: { title: '검색 결과가 없어요', tips: [esc(msg), '동·건물·역 이름으로 다시 검색해 보세요 (예: 강남역, 서울시청)', '자동완성 목록에서 장소를 골라 주세요'], actions: [{ href: back, label: '다시 입력하기' }] },
+    api: { title: '길찾기 서비스에 연결하지 못했어요', tips: [esc(msg), '사고 다발 구간 지도와 목록은 그대로 볼 수 있어요'], actions: [{ id: 'retryRoute', label: '다시 시도' }, list, { href: back, label: '다시 입력하기' }] },
+    gps: { title: '내 위치를 쓸 수 없어요', tips: [esc(msg), '출발지를 직접 입력해 주세요'], actions: [{ href: back, label: '출발지 직접 입력' }] },
+    other: { title: '경로를 만들 수 없어요', tips: [esc(msg), '출발지와 도착지를 확인하고 다시 시도해 주세요'], actions: [{ id: 'retryRoute', label: '다시 시도' }, { href: back, label: '다시 입력하기' }] }
+  }[kind];
+  const html = emptyState(V).replace('class="empty"', `class="empty" data-fail="${kind}" role="alert"`);
   const title = $('main .route-title'), bar = $('#favRow');             // 제목 아래에 놓는다 (제목이 오류 카드 뒤로 밀리지 않게)
   if (bar) bar.hidden = true;                                           // 경로를 못 만들었으면 즐겨찾기·공유 버튼은 숨김
   if (title) title.insertAdjacentHTML('afterend', html); else ($('main') || document.body).insertAdjacentHTML('afterbegin', html);
   const retry = $('#retryRoute'); if (retry) retry.addEventListener('click', () => location.reload());
-  console.warn('[경로 실패]', e);
+  console.warn('[경로 실패]', kind, e);
 }
 /* 사고 다발지점 요약 문구 (실제 사고 건수 합) */
 const hazardSum = st => st.hazards.length ? `사고 다발지점 ${st.hazards.length}곳 · 사고 ${st.score}건` : '지나는 사고 다발지점 없음';
@@ -274,4 +284,19 @@ if ('serviceWorker' in navigator && window.isSecureContext) {                   
   document.body.appendChild(bar);
   const sync = () => { bar.hidden = navigator.onLine; };
   addEventListener('online', sync); addEventListener('offline', sync); sync();
+})();
+
+/* 전 기종 대응 : 키보드가 올라오면 하단 고정 막대를 숨기고, 뒤로가기(bfcache)로 돌아왔을 때 스크롤 잠금이 남지 않게 한다 */
+(() => {
+  const vv = window.visualViewport;
+  let full = window.innerHeight;
+  const sync = () => {
+    if (!vv) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+    full = Math.max(full, window.innerHeight);
+    document.body.classList.toggle('kb-open', typing && vv.height < full * 0.75);
+  };
+  if (vv) { vv.addEventListener('resize', sync); addEventListener('focusin', sync); addEventListener('focusout', () => setTimeout(sync, 50)); }
+  addEventListener('pageshow', e => { if (e.persisted) { document.body.classList.remove('lock'); sync(); } });
+  addEventListener('orientationchange', () => { full = window.innerHeight; setTimeout(sync, 300); });
 })();
