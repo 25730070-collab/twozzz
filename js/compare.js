@@ -65,6 +65,24 @@ function paintCandidates() {
   $('#candBox').hidden = false;
 }
 
+/* 경로 선택 근거 : 빠른 경로가 지나지만 안전 경로는 피하는 사고 다발지점 / 새로 지나게 되는 지점 (같은 데이터에서 비교만 한다) */
+function paintEvidence(F, S) {
+  const box = $('#avoidBox');
+  if (res.same) { box.hidden = true; return; }
+  const ids = a => new Set(a.map(h => h.seg.segmentId));
+  const fi = ids(F.hazards), si = ids(S.hazards);
+  const avoided = F.hazards.filter(h => !si.has(h.seg.segmentId)).sort((a, b) => b.seg.accidentCount - a.seg.accidentCount);
+  const added = S.hazards.filter(h => !fi.has(h.seg.segmentId));
+  const kept = S.hazards.filter(h => fi.has(h.seg.segmentId));
+  const li = h => `<li data-href="${segUrl(h.seg.segmentId)}" role="link" tabindex="0"><span><b>${esc(h.seg.roadName)}</b><small class="mu">${guOf(h.seg)} · 사고 ${h.seg.accidentCount}건</small></span>${levelBadge(h.seg.riskLevel)}</li>`;
+  box.innerHTML = `<h3>왜 이 경로를 추천하나요</h3>
+    <p class="ev-sum"><b>사고 다발지점 ${avoided.length}곳을 피해요</b><span class="mu"> · 지나는 사고 ${F.score}건 → ${S.score}건 · 소요 시간 ${F.minutes}분 → ${S.minutes}분</span></p>
+    ${avoided.length ? `<p class="ev-h">피하는 구간</p><ul class="ev-l">${avoided.slice(0, 5).map(li).join('')}</ul>${avoided.length > 5 ? `<p class="mu more-note">외 ${avoided.length - 5}곳</p>` : ''}` : ''}
+    ${added.length ? `<p class="ev-h">새로 지나는 구간 (참고)</p><ul class="ev-l">${added.slice(0, 3).map(li).join('')}</ul>` : ''}
+    ${kept.length ? `<p class="mu more-note">두 경로가 함께 지나는 구간 ${kept.length}곳은 피할 수 없었어요.</p>` : ''}`;
+  box.hidden = false;
+}
+
 async function run() {
   $('#summary').textContent = `${o} → ${d}`;
   $('#state-loading').classList.add('on');
@@ -90,7 +108,8 @@ async function run() {
       </div>`;
   }
   $('#verdict').hidden = false;
-  $('#basis').textContent = `안전 경로는 시간이 많이 늘지 않는 길 중 사고 기록이 가장 적은 길이에요. ${DATA_STATUS.year ? DATA_STATUS.year + '년 ' : ''}공공 사고 데이터 기준이며 안전을 보장하지는 않아요.`;
+  paintEvidence(F, S);
+  $('#basis').textContent = `안전 경로는 시간이 많이 늘지 않는 길 중 사고 기록이 가장 적은 길이에요. ${DATA_STATUS.year ? DATA_STATUS.yearFrom + '–' + DATA_STATUS.year + ' 누적 ' : ''}공공 사고 데이터 기준이며 안전을 보장하지는 않아요.`;
   $('#basis').hidden = false;
   paintCandidates();
   paintMap();

@@ -38,6 +38,7 @@ const ICON_PATH = {
   uturn: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.8v.01"/>',
+  chart: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
   share: '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'
 };
 const ico = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATH[n] || ''}</svg>`;
@@ -49,7 +50,12 @@ const segUrl = id => `${BASE}detail.html?seg=${encodeURIComponent(id)}`;
 
 /* ---------- 위험 계산 ---------- */
 /* ---------- 렌더 헬퍼 ---------- */
-const levelBadge = n => `<span class="bg r${n} riskLevel" data-risk="${n}">${n}등급</span>`;
+/* 위험도 표현: 4단계 이름 + 아이콘 + 등급 (색만으로 알리지 않는다). 등급 계산 기준은 그대로(사고 건수 사분위수) */
+const RISK_COLOR = { 1: '#16a34a', 2: '#facc15', 3: '#f59e0b', 4: '#ef4444' };
+const RISK_NAME = { 1: '안전', 2: '주의', 3: '위험', 4: '매우 위험' };
+const RISK_ICON = { 1: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2: '<path d="M12 7v6M12 17h.01"/>', 3: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', 4: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>' };
+const riskIcon = n => `<svg class="ico s" viewBox="0 0 24 24" aria-hidden="true">${RISK_ICON[n] || ''}</svg>`;
+const levelBadge = n => `<span class="bg r${n} riskLevel" data-risk="${n}" title="${n}등급 (4단계 중)">${riskIcon(n)}${RISK_NAME[n] || n + '등급'}</span>`;
 
 /* 데이터 출처 태그 : J = JSON 파일(static), A = API 호출(api) */
 const SRC = { static: { k: 'j', t: 'J', n: 'JSON 파일 데이터' }, api: { k: 'a', t: 'A', n: 'API 호출 데이터' }, user: { k: 'u', t: 'U', n: '사용자 제보 데이터' } };
@@ -83,7 +89,9 @@ const FIELD_LABEL = { real: '실제', derived: '가공', dummy: '더미', api: '
 const typeBadge = (s, key) => { const t = fieldType(s, key); return t ? `<span class="type-tag ft-${t}">${FIELD_LABEL[t]}</span>` : ''; };
 
 /* 표준 빈 화면 : 아이콘 + 한 줄 설명 + 해결 방법 안내 + 버튼 (검색 결과 없음·데이터 없음 공통) */
-const EMPTY_ICON = '<svg viewBox="0 0 120 72" width="120" height="72" aria-hidden="true"><rect x="1" y="1" width="118" height="70" rx="14" fill="#f4f6f5"/><path d="M46 70 54 8M74 70 66 8" stroke="#ccd5d0" stroke-width="3" fill="none"/><path d="M60 62V52M60 42V32M60 22V12" stroke="#ccd5d0" stroke-width="3" stroke-linecap="round"/><circle cx="92" cy="26" r="11" fill="#fff" stroke="#0b8457" stroke-width="3"/><path d="m100 34 9 9" stroke="#0b8457" stroke-width="3" stroke-linecap="round"/></svg>';
+const EMPTY_ICON = '<svg viewBox="0 0 120 72" width="120" height="72" aria-hidden="true"><rect x="1" y="1" width="118" height="70" rx="14" fill="#f8fafc"/><path d="M46 70 54 8M74 70 66 8" stroke="#cbd5e1" stroke-width="3" fill="none"/><path d="M60 62V52M60 42V32M60 22V12" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/><circle cx="92" cy="26" r="11" fill="#fff" stroke="#2563eb" stroke-width="3"/><path d="m100 34 9 9" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/></svg>';
+/* 연도 표기 : 누적 장소는 '2019–2023 누적', 그 외는 'N년' */
+const yearText = s => isNil(s.year) ? '' : (s.years && s.years.length > 1 ? `${s.yearFrom}–${s.yearTo} 누적` : `${s.years ? s.years[0] : s.year}년`);
 function emptyState({ title, tips = [], actions = [] }) {
   return `<div class="empty">${EMPTY_ICON}<b>${title}</b>
     ${tips.length ? `<ul>${tips.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
@@ -93,7 +101,7 @@ function emptyState({ title, tips = [], actions = [] }) {
 function segCard(s) {
   return `<div class="card" data-href="${segUrl(s.segmentId)}" data-segment-id="${s.segmentId}">
     <div><b class="roadName">${esc(s.roadName)}</b>
-      <p class="mu">${guOf(s)}${isNil(s.year) ? '' : ` · ${s.year}년`} · ${isNil(s.accidentCount) ? '사고 건수 정보 없음' : `사고 <span class="accidentCount">${s.accidentCount}</span>건`}</p></div>
+      <p class="mu">${guOf(s)}${isNil(s.year) ? '' : ` · ${yearText(s)}`} · ${isNil(s.accidentCount) ? '사고 건수 정보 없음' : `사고 <span class="accidentCount">${s.accidentCount}</span>건`}</p></div>
     <span class="tags">${srcBadge(s)}${levelBadge(s.riskLevel)}</span></div>`;
 }
 
@@ -107,8 +115,8 @@ document.addEventListener('click', e => {
 
 /* ---------- 공통 셸 : 글로벌 헤더 · 하단 탭바 · 로그아웃 확인 · 토스트 (모든 화면이 같은 코드로 만든다) ---------- */
 const HOME_PAGE = document.body.dataset.page === 'home';
-const HREF = { home: HOME_URL, list: `${BASE}list.html`, route: `${BASE}route.html`, my: `${BASE}my.html`, data: `${BASE}data.html`, signup: `${BASE}signup.html` };
-const TAB_ON = { home: 'home', route: 'route', compare: 'route', preview: 'route', drive: 'route', list: 'list', detail: 'list', my: 'my', report: 'my', data: 'my', signup: 'my' };
+const HREF = { home: HOME_URL, list: `${BASE}list.html`, stats: `${BASE}stats.html`, route: `${BASE}route.html`, my: `${BASE}my.html`, data: `${BASE}data.html`, signup: `${BASE}signup.html` };
+const TAB_ON = { home: 'home', route: 'route', compare: 'route', preview: 'route', drive: 'route', list: 'list', detail: 'list', stats: 'stats', my: 'my', report: 'my', data: 'my', signup: 'my' };
 
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
@@ -172,7 +180,7 @@ function buildShell() {
   if (tb) {
     const tab = (id, label, icon, href) => { const on = TAB_ON[document.body.dataset.page] === id; return `<a href="${href}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${ico(icon)}${label}</a>`; };
     tb.setAttribute('aria-label', '하단 메뉴');
-    tb.innerHTML = tab('home', '홈', 'home', HREF.home) + tab('route', '경로 찾기', 'route', HREF.route) + tab('list', '위험 구간', 'pin', HREF.list) + tab('my', '마이', 'user', HREF.my);
+    tb.innerHTML = tab('home', '홈', 'home', HREF.home) + tab('route', '경로 찾기', 'route', HREF.route) + tab('list', '위험 구간', 'pin', HREF.list) + tab('stats', '통계', 'chart', HREF.stats) + tab('my', '마이', 'user', HREF.my);
   }
   /* 서브 바 뒤로가기 아이콘 */
   const bb = $('#backBtn'); if (bb) bb.innerHTML = ico('back');

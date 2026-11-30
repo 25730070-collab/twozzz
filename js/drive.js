@@ -87,10 +87,10 @@ async function initTiles() {
   const { L, map } = m;
   const t = { L, map, view: null, hz: [], sp: null, hd: 0, rot: 0 };
   t.casing = L.polyline(route.path, { color: '#fff', weight: 14, opacity: .95, lineCap: 'round', lineJoin: 'round' }).addTo(map);      // 흰 테두리로 지도 위에서 경로가 또렷하게 보이게
-  t.base = L.polyline(route.path, { color: '#0b8457', weight: 8, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(map);        // 앞으로 갈 길: 진한 초록
+  t.base = L.polyline(route.path, { color: '#2563eb', weight: 8, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(map);        // 앞으로 갈 길: 진한 초록
   t.done = L.polyline([], { color: '#a9b4ae', weight: 8, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(map);                // 지나온 길: 옅은 회색 (base 와 같은 굵기로 위에 덮는다)
-  L.circleMarker(route.path[route.path.length - 1], { radius: 8, color: '#c0282d', weight: 4, fillColor: '#fff', fillOpacity: 1 }).addTo(map);
-  route.hazards.forEach(h => t.hz.push(L.circleMarker([h.seg.lat, h.seg.lng], { radius: 9, color: '#fff', weight: 2, fillColor: RISK_COLOR[h.seg.riskLevel] || '#5b6560', fillOpacity: 1 }).addTo(map)));
+  L.circleMarker(route.path[route.path.length - 1], { radius: 8, color: '#ef4444', weight: 4, fillColor: '#fff', fillOpacity: 1 }).addTo(map);
+  route.hazards.forEach(h => t.hz.push(L.circleMarker([h.seg.lat, h.seg.lng], { radius: 9, color: '#fff', weight: 2, fillColor: RISK_COLOR[h.seg.riskLevel] || '#64748b', fillOpacity: 1 }).addTo(map)));
   t.cams = camList.map(c => L.circleMarker([c.cam.lat, c.cam.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#d6322f', fillOpacity: 1 }).addTo(map));   // 이 길 위의 단속 카메라
   t.car = L.marker(route.path[0], { icon: L.divIcon({ className: 'carm', html: CAR_SVG, iconSize: [28, 34], iconAnchor: [14, 17] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(map);
   tm = t; box.classList.add('tiles');

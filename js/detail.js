@@ -6,7 +6,14 @@ if (!seg) { $('main').innerHTML = emptyState({ title: '구간 정보를 찾을 �
 
 $$('.roadName').forEach(el => { el.textContent = seg.roadName; });
 $('#accCell').innerHTML = isNil(seg.accidentCount) ? `정보 없음${typeTag('미입력', 'nil')}` : `${seg.accidentCount}건`;
-$('#yearCell').innerHTML = isNil(seg.year) ? `정보 없음${typeTag('미입력', 'nil')}` : `${seg.year}년`;
+$('#yearCell').innerHTML = isNil(seg.year) ? `정보 없음${typeTag('미입력', 'nil')}` : yearText(seg);
+if (seg.years && seg.years.length > 1) {
+  $('#yearCell').nextElementSibling.textContent = '집계 기간';
+  const mx = Math.max(...seg.years.map(y => seg.byYear[y]));
+  $('#yearBars').innerHTML = seg.years.map(y => `<div class="stat"><span class="nm">${y}년</span><span class="bar"><i style="width:${Math.max(2, Math.round(seg.byYear[y] / mx * 100))}%"></i></span><span class="v">${seg.byYear[y]}건</span></div>`).join('');
+  $('#yearNote2').textContent = `이 장소(반경 ${SITE_RADIUS_M}m)가 사고 다발지역으로 뽑힌 해의 사고 건수예요. 목록에 없는 해는 0건이 아니라 다발지역으로 뽑히지 않은 해예요. 합계 ${seg.accidentCount}건.`;
+  $('#yearBox').hidden = false;
+}
 $('.address').innerHTML = infoText(seg.address);
 /* 지도 : 가장 위. 불러오는 동안 자리를 먼저 잡아 두고(깜빡임 방지), 못 불러오면 좌표 안내 카드를 보여 준다 */
 $('#mapView').innerHTML = isNil(seg.lat) || isNil(seg.lng)
@@ -27,7 +34,7 @@ if (!isNil(seg.lat) && !isNil(seg.lng)) {
 const badge = $('#riskBadge');
 badge.className = `bg r${seg.riskLevel} riskLevel`;
 badge.dataset.risk = seg.riskLevel;
-badge.textContent = `${seg.riskLevel}등급`;
+badge.innerHTML = `${riskIcon(seg.riskLevel)}${RISK_NAME[seg.riskLevel] || seg.riskLevel + '등급'}`; badge.title = `${seg.riskLevel}등급 (4단계 중)`;
 $('#srcBadge').innerHTML = srcBadge(seg);
 
 /* 응답에 있을 때만 보이는 실제 부가 필드 (없으면 영역 자체를 숨김) */

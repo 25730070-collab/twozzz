@@ -10,7 +10,7 @@ const TRAFFIC = {
   3: { cls: 'slow', label: '서행', color: '#f2c31b' },
   2: { cls: 'delay', label: '지체', color: '#f08a24' },
   1: { cls: 'jam', label: '정체', color: '#d6322f' },
-  6: { cls: 'closed', label: '통제', color: '#5b6560' }
+  6: { cls: 'closed', label: '통제', color: '#64748b' }
 };
 const trafficOf = st => TRAFFIC[st] || null;
 

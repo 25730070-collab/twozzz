@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" type="image/png" href="../asset/icon-192.png">
+  <link rel="apple-touch-icon" href="../asset/icon-180.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Safe Drive">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Safe Drive · 지역별 통계</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body data-page="stats" data-base="">
+<div class="app">
+  <header class="app-header"></header>
+
+  <main class="page">
+    <h1 class="pg-title">지역별 통계</h1>
+    <p class="mu sec-sub" id="basis">데이터를 불러오는 중…</p>
+
+    <div class="chips-row" id="guChips" role="toolbar" aria-label="지역 선택"></div>
+
+    <div class="state" id="st-loading" role="status" aria-label="불러오는 중"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div>
+    <div class="state" id="st-error" hidden><p class="mu">통계를 계산할 데이터를 불러오지 못했어요</p><button class="btn" id="retryStats">다시 시도</button></div>
+
+    <div id="stBody" hidden>
+      <div class="kpis" id="kpis"></div>
+
+      <section class="box"><h3>지역별 사고 건수</h3><p class="mu sec-sub">막대를 누르면 해당 지역만 볼 수 있어요.</p><div id="guBars"></div></section>
+      <section class="box"><h3>위험도 분포</h3><p class="mu sec-sub">구간 수 기준 · 사고 건수 4분위로 나눈 등급</p><div id="riskDist"></div></section>
+      <section class="box" id="trendBox" hidden><h3>연도별 추이</h3><p class="mu sec-sub" id="trendNote"></p><div id="trend"></div></section>
+      <section class="section"><div class="section-hd"><h3 id="topTitle">사고 많은 구간</h3><a class="more" id="topMore" href="list.html" aria-label="위험 구간 목록 보기"></a></div><div class="list-box" id="stTop"></div></section>
+      <section class="box"><h3>데이터 기준</h3><p class="mu" id="basisLong"></p></section>
+    </div>
+  </main>
+
+  <nav class="tabbar"></nav>
+</div>
+
+<script src="../js/storage.js"></script>
+<script src="../js/config.js"></script>
+<script src="../js/config.local.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/stats.js"></script>
+</body>
+</html>

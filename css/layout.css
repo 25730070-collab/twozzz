@@ -44,12 +44,12 @@
 .cta-bar .btn.fit{flex:none;width:auto;padding:0 var(--sp4)}
 
 
-.totop{position:fixed;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px);right:max(16px,calc(50% - var(--w) / 2 + 16px));width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--pn);box-shadow:0 2px 8px rgba(16,24,20,.12);color:var(--tx);display:none;align-items:center;justify-content:center;z-index:var(--z-top)}
+.totop{position:fixed;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px);right:max(16px,calc(50% - var(--w) / 2 + 16px));width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--pn);box-shadow:0 2px 8px rgba(15,23,42,.12);color:var(--tx);display:none;align-items:center;justify-content:center;z-index:var(--z-top)}
 .totop.show{display:flex}
 .has-cta ~ .totop{bottom:calc(var(--bar) + env(safe-area-inset-bottom) + 12px)}
 
 /* 확인 창 · 알림 토스트 */
-.modal{position:fixed;inset:0;z-index:var(--z-modal);display:none;align-items:center;justify-content:center;padding:var(--sp4);background:rgba(16,24,20,.45)}
+.modal{position:fixed;inset:0;z-index:var(--z-modal);display:none;align-items:center;justify-content:center;padding:var(--sp4);background:rgba(15,23,42,.45)}
 .modal.on{display:flex}
 .modal-box{width:100%;max-width:340px;background:var(--pn);border-radius:var(--rl);padding:var(--sp5) var(--sp4) var(--sp4)}
 .modal-box h3{margin-bottom:var(--sp2)}
@@ -59,7 +59,7 @@
 .has-cta ~ .toast{bottom:calc(var(--bar) + env(safe-area-inset-bottom) + 20px)}
 
 /* 바텀 시트 (아래에서 올라오는 안내) */
-.sheet{position:fixed;inset:0;z-index:var(--z-modal);display:none;background:rgba(16,24,20,.45)}
+.sheet{position:fixed;inset:0;z-index:var(--z-modal);display:none;background:rgba(15,23,42,.45)}
 .sheet.on{display:block}
 .sheet-box{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:var(--w);max-height:86vh;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--pn);border-radius:var(--rl) var(--rl) 0 0;padding:var(--sp3) var(--gut) calc(var(--sp5) + env(safe-area-inset-bottom));animation:sheetUp .22s ease}
 @keyframes sheetUp{from{transform:translate(-50%,28px);opacity:0}to{transform:translate(-50%,0);opacity:1}}

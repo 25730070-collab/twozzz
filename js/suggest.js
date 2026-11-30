@@ -40,3 +40,33 @@ function attachSuggest(input, { onPick } = {}) {
   ul.addEventListener('pointerdown', e => { const li = e.target.closest('li'); if (!li) return; e.preventDefault(); pick(Number(li.dataset.i)); });   // 입력창이 포커스를 잃기 전에 처리
   input.addEventListener('blur', () => setTimeout(close, 150));
 }
+
+/* 경로 입력 폼 공통 (홈·경로 찾기) : 자동완성 · 지우기(×) · 출발/도착 바꾸기 · 같은 장소 오류 · 검색 버튼 활성/로딩 */
+function setupRouteForm() {
+  const ro = $('#ro'), rd = $('#rd'), go = $('#goRoute'), err = $('#routeErr'), swap = $('#swapRoute');
+  const showErr = m => { err.textContent = m || ''; err.hidden = !m; [ro, rd].forEach(el => el.setAttribute('aria-invalid', m ? 'true' : 'false')); };
+  const same = () => ro.value.trim() && ro.value.trim() === rd.value.trim();
+  const sync = () => {
+    showErr(same() ? '출발지와 도착지가 같아요. 다른 장소를 입력해 주세요.' : '');
+    go.disabled = !(ro.value.trim() && rd.value.trim()) || !!same();
+    [ro, rd].forEach(el => { const x = el.parentNode.querySelector('.clr'); if (x) x.hidden = !el.value; });
+  };
+  [ro, rd].forEach(el => {
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'clr'; x.hidden = true; x.setAttribute('aria-label', (el === ro ? '출발지' : '도착지') + ' 지우기');
+    x.innerHTML = '<svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    x.addEventListener('click', () => { el.value = ''; sync(); el.focus(); });
+    el.parentNode.appendChild(x);
+    el.addEventListener('input', sync);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && !go.disabled) go.click(); });
+  });
+  attachSuggest(ro, { onPick: () => { if (!rd.value.trim()) rd.focus(); } }); attachSuggest(rd);
+  swap.addEventListener('click', () => { [ro.value, rd.value] = [rd.value, ro.value]; sync(); });
+  $('#useMe').addEventListener('click', () => { ro.value = '내 위치'; sync(); rd.focus(); });
+  go.addEventListener('click', () => {
+    if (go.disabled) return;
+    go.disabled = true; go.classList.add('busy'); go.textContent = '경로 찾는 중…';
+    location.href = `${BASE}compare.html?${pair(ro.value.trim(), rd.value.trim())}`;
+  });
+  window.addEventListener('pageshow', () => { go.classList.remove('busy'); go.textContent = '경로 검색'; sync(); });   // 뒤로가기로 돌아왔을 때 버튼 복구
+  sync();
+}

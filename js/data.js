@@ -95,11 +95,17 @@ async function loadHazards() {
   rows.push(...mine);
   _all = rows;                          // 더미 대체 없음: 못 불러오면 빈 배열 → 화면에서 불러오기 실패 안내
   checkData(_all);
-  /* 기준 연도 통일: 연도마다 따로 모은 자료라 섞어 쓰면 같은 곳이 여러 해로 겹치고 기준이 제각각이 된다.
-     화면(목록·홈·경로 비교·안내)은 데이터에 있는 가장 최근 연도만 쓴다. 제보(연도 없음)는 그대로 포함. 전체 연도는 loadAllHazards() (데이터 관리·구간 상세 링크용) */
-  const years = rows.filter(r => r.source !== 'user' && r.year != null).map(r => +r.year);
+  /* 누적 집계: 연도마다 따로 모은 '사고 다발지역' 목록이라 같은 장소가 해마다 다른 행·다른 이름으로 들어 있다.
+     같은 구 안에서 150m 이내의 행을 한 장소로 묶어(한 장소에 한 해는 한 번만) 연도별 사고 건수를 합산한다.
+     화면(목록·홈·경로 비교·통계·안내)은 이 누적 장소를 쓰고, 원본 행 전체는 loadAllHazards() (데이터 관리·연도별 추이용).
+     주의: 각 연도 목록은 그 해 다발지역으로 뽑힌 곳만 담고 있어서, 어떤 해에 빠진 장소는 '0건'이 아니라 '목록에 없음'이다 → 합계는 '다발지역으로 뽑힌 해의 사고 합' */
+  const pub = rows.filter(r => r.source !== 'user' && r.year != null);
+  const years = pub.map(r => +r.year);
   DATA_STATUS.year = years.length ? Math.max(...years) : null;
-  _hazards = DATA_STATUS.year ? rows.filter(r => r.source === 'user' || +r.year === DATA_STATUS.year) : rows;
+  DATA_STATUS.yearFrom = years.length ? Math.min(...years) : null;
+  _sites = mergeSites(pub);
+  DATA_STATUS.sites = _sites.length;
+  _hazards = [..._sites, ...rows.filter(r => r.source === 'user' || r.year == null)];
   return _hazards;
 }
 async function loadAllHazards() { await loadHazards(); return _all; }
@@ -128,5 +134,35 @@ function checkData(rows) {
 
 /* 구간 id로 구간 찾기 : 샘플 → 전체 데이터셋 순 */
 async function findSegment(id) {
-  return (await loadAllHazards()).find(s => s.segmentId === id) || null;      // 예전 연도 구간의 링크도 열린다
+  await loadHazards();
+  return _hazards.find(s => s.segmentId === id || (s.memberIds && s.memberIds.includes(id))) || (await loadAllHazards()).find(s => s.segmentId === id) || null;   // 예전 연도 구간의 링크도 그 장소의 누적 화면으로 열린다      // 예전 연도 구간의 링크도 열린다
+}
+
+/* ---------- 누적 장소 만들기 ---------- */
+let _sites = [];
+const SITE_RADIUS_M = 150;
+const distM = (la1, ln1, la2, ln2) => { const r = d => d * Math.PI / 180, h = Math.sin(r(la2 - la1) / 2) ** 2 + Math.cos(r(la1)) * Math.cos(r(la2)) * Math.sin(r(ln2 - ln1) / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
+function mergeSites(rows) {
+  const gu = r => String(r.address || '').split(/\s+/)[1] || '';
+  const sites = [];
+  [...rows].sort((a, b) => b.year - a.year || b.accidentCount - a.accidentCount).forEach(r => {
+    const ok = isFinite(r.lat) && isFinite(r.lng) && !isNil(r.accidentCount);
+    const t = ok && sites.find(c => c.anchor.gu === gu(r) && !c.byYear[r.year] && distM(c.anchor.lat, c.anchor.lng, +r.lat, +r.lng) <= SITE_RADIUS_M);
+    if (t) { t.byYear[r.year] = r.accidentCount; t.rows.push(r); return; }
+    sites.push({ anchor: { gu: gu(r), lat: +r.lat, lng: +r.lng }, byYear: ok ? { [r.year]: r.accidentCount } : {}, rows: [r], latest: r });
+  });
+  const out = sites.map(c => {
+    const yrs = Object.keys(c.byYear).map(Number).sort((x, y) => x - y);
+    if (!yrs.length) return { ...c.latest };                                   // 좌표·건수가 없는 행은 묶지 않고 그대로
+    const total = yrs.reduce((t, y) => t + c.byYear[y], 0);
+    return { ...c.latest, accidentCount: total, years: yrs, yearFrom: yrs[0], yearTo: yrs[yrs.length - 1], byYear: c.byYear, memberIds: c.rows.map(r => r.segmentId), latestCount: c.latest.accidentCount };
+  });
+  /* 누적 건수의 4분위로 위험 등급을 다시 매긴다 (상대 등급 · 기존 방식과 같은 4단계) */
+  const counts = out.filter(s => s.years).map(s => s.accidentCount).sort((a, b) => a - b);
+  if (counts.length >= 4) {
+    const q = p => counts[Math.min(counts.length - 1, Math.floor(p * counts.length))];
+    const c1 = q(.25), c2 = q(.5), c3 = q(.75);
+    out.forEach(s => { if (s.years) s.riskLevel = s.accidentCount <= c1 ? 1 : s.accidentCount <= c2 ? 2 : s.accidentCount <= c3 ? 3 : 4; });
+  }
+  return out;
 }

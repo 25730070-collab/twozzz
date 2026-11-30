@@ -7,7 +7,7 @@ function render() {
   let rows = ALL.filter(s =>
     (!st.src.size || st.src.has(s.source)) &&
     (!st.q || st.q.split(/\s+/).every(w => `${s.roadName} ${s.address}`.includes(w))) &&   // 단어를 띄어 쓰면 모두 들어 있는 구간
-    (!st.year.size || st.year.has(String(s.year))) &&
+    (!st.year.size || (s.years || [s.year]).some(y => st.year.has(String(y)))) &&
     (!st.risk.size || st.risk.has(String(s.riskLevel))) &&
     (!st.gu.size || st.gu.has(guOf(s))));
   const num = v => (v === null || v === undefined ? null : v);
@@ -107,9 +107,9 @@ loadHazards().then(rows => {
   ALL = rows; $('#state-loading').classList.remove('on');
   const gus = [...new Set(rows.map(guOf))].sort();
   $('#filterGuPanel').innerHTML = gus.map(g => `<button class="chip opt" data-gu-opt="${esc(g)}">${esc(g)}</button>`).join('');
-  const years = [...new Set(rows.map(r => r.year).filter(y => y != null))].sort((a, b) => b - a);
+  const years = [...new Set(rows.flatMap(r => r.years || [r.year]).filter(y => y != null))].sort((a, b) => b - a);
   $('#filterYearPanel').innerHTML = years.map(y => `<button class="chip opt" data-year-opt="${y}">${y}년</button>`).join('');
-  if (years.length <= 1) $('#filterYearBtn').hidden = true;                       // 최신 연도 하나로 통일했으니 연도 고르기는 필요 없다
+  if (years.length <= 1) $('#filterYearBtn').hidden = true;                       // 연도가 하나뿐이면 고를 필요가 없다 (연도를 고르면 그 해 다발지역이었던 장소만)
   $('#q').value = st.q;
   if (!rows.length) { $('#state-error').classList.add('on'); $('#resultWrap').hidden = true; $('#resultCount').textContent = ''; return; }
   render();

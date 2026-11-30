@@ -21,7 +21,7 @@ function paint() {
   const u = ['reports_user', 'favorites_user', 'recent_searches_user'].reduce((n, id) => n + contentOf(id).length, 0);
   $('#dsStats').innerHTML = `<div><b>${by.J + by.A}</b><span class="mu">위험 구간</span></div><div><b>${by.J}</b><span class="mu">J 구간</span></div><div><b>${by.A}</b><span class="mu">A 구간</span></div><div><b>${u}</b><span class="mu">내 데이터</span></div>`;
 
-  const yr = DATA_STATUS.year ? `화면(목록·경로 비교·안내)은 가장 최신 연도인 ${DATA_STATUS.year}년 자료만 써요 (${rows.filter(r => +r.year === DATA_STATUS.year).length}곳). 아래 건수는 모든 연도를 합친 원본이에요. ` : '';
+  const yr = DATA_STATUS.year ? `화면(목록·경로 비교·안내·통계)은 ${DATA_STATUS.yearFrom}–${DATA_STATUS.year}년을 장소별로 묶어 누적한 ${DATA_STATUS.sites}곳을 써요. 아래 건수는 묶기 전 원본 행이에요. ` : '';
   $('#dsPnt').textContent = yr + DATA_STATUS.pnt === 'ok' ? `사고 유형·인명 피해를 연결한 구간 ${DATA_STATUS.pntMatched}곳 (구간 좌표 150m 안의 국토교통부 사고다발지점)` : DATA_STATUS.pnt === 'fail' ? '사고 유형·인명 피해 파일(pntfr_points.json)을 불러오지 못했어요' : '';
 
   $('#dsList').innerHTML = manifest.datasets.map(d => {

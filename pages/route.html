@@ -28,10 +28,18 @@
     <p class="page-lead">출발지와 도착지를 넣으면 빠른 경로와 안전 경로를 비교해요</p>
 
     <section class="box route-box" aria-label="경로 입력">
-      <div class="fld"><span class="dot" aria-hidden="true"></span><input class="in" id="ro" type="search" enterkeyhint="next" placeholder="출발지" aria-label="출발지" autocomplete="off"></div>
-      <div class="fld"><span class="dot end" aria-hidden="true"></span><input class="in" id="rd" type="search" enterkeyhint="go" placeholder="도착지" aria-label="도착지" autocomplete="off"></div>
-      <button class="btn dk" id="goRoute" disabled>경로 비교 시작</button>
-      <button class="me" id="useMe" type="button"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"/></svg>내 위치에서 출발</button>
+      <div class="route-grid">
+        <div class="route-fields">
+          <div class="fld"><span class="dot" aria-hidden="true"></span><input class="in" id="ro" type="search" enterkeyhint="next" placeholder="출발지" aria-label="출발지" autocomplete="off"></div>
+          <div class="fld"><span class="dot end" aria-hidden="true"></span><input class="in" id="rd" type="search" enterkeyhint="go" placeholder="도착지" aria-label="도착지" autocomplete="off"></div>
+        </div>
+        <button class="swap" id="swapRoute" type="button" aria-label="출발지와 도착지 바꾸기" title="출발지와 도착지 바꾸기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v14M4.5 14.5L8 18l3.5-3.5M16 20V6M12.5 9.5L16 6l3.5 3.5"/></svg></button>
+      </div>
+      <p class="note err" id="routeErr" role="alert" hidden></p>
+      <div class="route-actions">
+        <button class="btn" id="useMe" type="button"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"/></svg>현재 위치</button>
+        <button class="btn dk" id="goRoute" disabled>경로 검색</button>
+      </div>
     </section>
 
     <section class="section" id="recentBox" hidden>

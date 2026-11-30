@@ -98,8 +98,8 @@ try {
     if (process.env.SHOT) await p.screenshot({ path: '/tmp/cmp.png' });
     await p.click('.rt-card[data-type="fast"]');
     check('카드를 누르면 선택이 바뀌고 안내 링크도 바뀐다', (await p.getAttribute('#goDrive', 'href')).includes('type=fast'));
-    const years = await p.evaluate(async () => { const r = await loadHazards(); return { ys: [...new Set(r.filter(x => x.source !== 'user').map(x => x.year))], all: (await loadAllHazards()).length, n: r.length }; });
-    check('위험 구간은 가장 최신 연도 하나로 통일된다 (전체 중 최신 연도만)', years.ys.length === 1 && years.ys[0] === LATEST && years.n === N_LATEST && years.all === DALL.length, JSON.stringify(years));
+    const years = await p.evaluate(async () => { const r = (await loadHazards()).filter(x => x.source !== 'user'), all = (await loadAllHazards()).filter(x => x.source !== 'user'); return { sum: r.reduce((t, x) => t + x.accidentCount, 0), rawSum: all.reduce((t, x) => t + x.accidentCount, 0), n: r.length, all: all.length, multi: r.filter(x => x.years && x.years.length > 1).length, ids: new Set(r.flatMap(x => x.memberIds || [x.segmentId])).size, from: DATA_STATUS.yearFrom, to: DATA_STATUS.year }; });
+    check('위험 구간은 전체 연도를 장소별로 누적한다 (사고 건수 합 보존 · 모든 원본 행이 한 장소에 속함)', years.sum === years.rawSum && years.ids === years.all && years.n < years.all && years.multi > 0 && years.from === Math.min(...DALL.map(r => r.year)) && years.to === LATEST, JSON.stringify(years));
     check('지도가 설명·경로 선택보다 위에 있다', await p.evaluate(() => { const m = document.getElementById('cmpMap'), c = document.getElementById('routeCards'); return !!(m.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); }));
     check('공유 버튼이 있다', await p.locator('#shareRoute').isVisible());
     const nBasis = Number(/후보 경로 (\d+)개/.exec(await p.textContent('#candBox summary'))[1]);
@@ -349,7 +349,8 @@ try {
     check('구간 상세: 지도가 맨 위(첫 번째)에 있다', await p.evaluate(() => document.querySelector('main').firstElementChild.id === 'heroMap') && await p.locator('#heroMap').isVisible());
     check('구간 상세: 좌표 대체 카드는 숨는다', await p.locator('#mapView').isHidden());
     await p.goto(`${B}pages/list.html`); await p.waitForTimeout(1200);
-    check('위험 구간 목록: 지도에 최신 연도 구간 전부가 점으로 찍힌다', (await p.evaluate(() => window.__lcalls.circle)) === N_LATEST);
+    const nSites = await p.evaluate(async () => (await loadHazards()).length);
+    check('위험 구간 목록: 지도에 누적 장소 전부가 점으로 찍힌다', (await p.evaluate(() => window.__lcalls.circle)) === nSites);
     await ctx.close();
   }
   {
@@ -357,6 +358,26 @@ try {
     const p = await mkPage();
     await p.goto(`${B}pages/detail.html?seg=${TSID}`); await p.waitForTimeout(1200);
     check('지도를 못 불러오면 좌표 안내 카드가 보인다', await p.locator('#heroMap').isHidden() && await p.locator('#mapView').isVisible());
+    await ctx.close();
+  }
+
+  /* 5b. 엔터프라이즈 UI : 홈 지도↔목록 · 경로 폼 · 통계 */
+  section('홈 지도·경로 폼·통계');
+  {
+    const { ctx, mkPage } = await mkContext(await browser, { stub: true });
+    const p = await mkPage();
+    await p.goto(`${B}index.html`); await p.waitForSelector('#topList .card.pick');
+    check('홈에 지도가 있고 사고 다발 구간 목록이 함께 보인다', await p.locator('#homeMap').isVisible() && (await p.locator('#topList .card').count()) >= 5);
+    await p.locator('#topList .card').first().click();
+    check('목록을 누르면 상세로 가지 않고 지도 선택 카드가 열린다', /index\.html|\/$/.test(p.url()) && await p.locator('#focusCard').isVisible() && (await p.locator('#focusCard a').getAttribute('href')).includes('detail.html'));
+    await p.fill('#ro', '강남역'); await p.fill('#rd', '강남역');
+    check('출발지와 도착지가 같으면 오류가 보이고 검색 버튼이 꺼진다', await p.locator('#routeErr').isVisible() && await p.locator('#goRoute').isDisabled());
+    await p.fill('#rd', '서울역'); await p.click('#swapRoute');
+    check('출발/도착 바꾸기', (await p.inputValue('#ro')) === '서울역' && (await p.inputValue('#rd')) === '강남역' && await p.locator('#routeErr').isHidden());
+    await p.goto(`${B}pages/stats.html`); await p.waitForSelector('#stBody:not([hidden])');
+    check('통계 화면: 기준 연도·지역별 막대·위험도 분포가 보인다', /기준/.test(await p.textContent('#basis')) && (await p.locator('#guBars .stat').count()) >= 3 && (await p.locator('#riskDist .stat').count()) === 4);
+    const g = await p.locator('#guBars .stat').first().getAttribute('data-gu'); await p.locator('#guBars .stat').first().click();
+    check('지역을 고르면 그 지역 구간만 보인다', (await p.locator('#stTop .card').count()) > 0 && (await p.locator('#stTop .card .mu').allTextContents()).every(t => t.includes(g)));
     await ctx.close();
   }
 
@@ -372,7 +393,7 @@ try {
     await ctx.setOffline(true); await p.waitForTimeout(300);
     check('오프라인 안내 띠가 보인다', await p.locator('.offline').isVisible());
     await p.goto(`${B}pages/list.html`); await p.waitForTimeout(1200);
-    check('오프라인에서도 위험 구간 목록이 열린다', new RegExp(String(N_LATEST)).test(await p.textContent('#resultCount')));
+    check('오프라인에서도 위험 구간 목록이 열린다', /\d+/.test(await p.textContent('#resultCount')) && (await p.locator('#list .card, .list-box .card').count()) > 0);
     await p.goto(`${B}index.html`); await p.waitForTimeout(1000);
     check('오프라인에서도 홈이 열린다', (await p.locator('#topList .card').count()) >= 5);
     await ctx.setOffline(false); await p.waitForTimeout(300);
