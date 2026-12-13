@@ -9,6 +9,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const qs = () => new URLSearchParams(location.search);
 /* ── 한글 줄바꿈 도우미 (보이는 글자는 그대로, 끊어도 되는 자리만 정한다) ──
    roadHtml : 도로명은 '(' 앞에서 먼저 줄을 바꾸고, '부근)' 만 따로 남지 않게 하며, 아주 길 때만 '…역 / 교차로 부근)' 처럼 끊는다
+   parenText: 짧은 괄호 설명은 한 덩어리로 묶어 괄호부터 줄을 바꾼다
    nwText   : 한 덩어리로 묶는다 ('사고 396건'·'2019–2025 누적' 처럼 숫자와 단위가 갈라지면 안 되는 말)
    accText  : '사고 N건' 묶음 (숫자 칸은 .accidentCount 로 남긴다)
    arrowText: '출발 → 도착' 에서 화살표를 도착지 앞에 붙여 둔다 (화살표만 줄 끝에 남지 않게) */
@@ -17,6 +18,8 @@ const roadHtml = n => esc(n)
   .replace(/( (?:부근|인근)\))$/, '<span class="nw">$1</span>')            // '부근)'·'인근)' 만 따로 줄에 남지 않게 앞 낱말에 붙인다
   .replace(/\(([^ )]+?)(교차로|사거리|오거리|삼거리|네거리)(?=<span)/, (m, a, b) => a.length + b.length >= 9 ? `(${a}<wbr>${b}` : m);   // 한 줄에 안 들어갈 만큼 길 때만 '…역 / 교차로 부근)' 처럼 끊는다
 const nwText = t => `<span class="nw">${t}</span>`;
+/* parenText : 짧은 괄호 설명 '(…)' 은 한 덩어리로 묶어서, 줄이 모자라면 괄호부터 다음 줄로 내린다 (.pg = inline-block 이라 아주 좁아도 넘치지 않는다) */
+const parenText = t => esc(t).replace(/(\S)?\(([^()]{1,20})\)/g, (m, a, b) => (a ? a + '<wbr>' : '') + `<span class="pg">(${b})</span>`);
 const accText = (n, pre = '사고') => `<span class="nw">${pre} <span class="accidentCount">${n}</span>건</span>`;
 const arrowText = (o, d) => `${esc(o)} →&nbsp;${esc(d)}`;
 const guOf = s => (s.address || '').split(' ')[1] || '구 정보 없음';

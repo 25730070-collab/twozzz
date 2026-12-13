@@ -45,6 +45,7 @@ async function paintMap(rows) {
 
 function paintData(rows) {
   rows = rows.filter(s => !isNil(s.accidentCount));
+  if (window.SDBanner) SDBanner.update(rows);                 // 배너의 숫자는 같은 데이터에서 계산
   if (!rows.length) {
     const none = emptyState({ title: '위험 구간 데이터를 불러오지 못했어요', tips: ['잠시 후 다시 시도해 주세요'], actions: [{ id: 'reloadData', label: '다시 시도' }] });
     ['#topList', '#guStats'].forEach(id => { $(id).innerHTML = none; });

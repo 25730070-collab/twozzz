@@ -76,8 +76,8 @@ function setupMode() {
   joinBtn.textContent = { signup: '가입하기', login: '로그인', reset: '비밀번호 바꾸기' }[mode];
   $('#doneMsg').textContent = { signup: '가입이 완료됐어요. 환영해요!', login: '로그인했어요. 다시 만나서 반가워요!', reset: '비밀번호를 바꿨어요. 이 기기는 로그인된 상태예요' }[mode];
   const note = $('#modeNote');
-  if (!live) { note.hidden = false; note.textContent = '실습 모드예요. 회원 서버가 연결돼 있지 않아서 메일은 가지 않고, 비밀번호 없이 가입 정보는 이 기기에만 저장돼요.'; }
-  else if (live.mail !== 'smtp' && mode !== 'login') { note.hidden = false; note.textContent = '개발 모드예요. 서버가 메일을 보내지 않고 서버 화면(터미널)에만 인증번호를 찍어요.'; }
+  if (!live) { note.hidden = false; note.innerHTML = '실습 모드예요.<br>회원 서버가 연결돼 있지 않아서 메일은 가지 않고,<br>비밀번호 없이 가입 정보는 이 기기에만 저장돼요.'; }
+  else if (live.mail !== 'smtp' && mode !== 'login') { note.hidden = false; note.innerHTML = '개발 모드예요.<br>서버가 메일을 보내지 않고 서버 화면(터미널)에만 인증번호를 찍어요.'; }
   else note.hidden = true;
   $('#privacy').hidden = !live || mode === 'login';
   $('#forgotRow').hidden = !live || mode !== 'login';

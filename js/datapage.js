@@ -1,6 +1,8 @@
 /* datapage.js — 데이터 관리: 파일 목록·건수·구분표·점검 결과, JSON 내려받기·가져오기·삭제 */
 let manifest = null, rows = [];
 const FLAG_KEY = { J: 'static', A: 'api', U: 'user' };
+/* 데이터 설명 문구: 괄호는 한 덩어리로, 문장이 끝나면 줄을 바꾼다 */
+const sentText = t => parenText(t).replace(/([.。])\s+/g, '$1<br>');
 const tag = f => `<span class="src ${f.toLowerCase()}" aria-label="${f}">${f}</span>`;
 
 function download(name, data) {
@@ -29,15 +31,15 @@ function paint() {
     const warn = d.expectedCount != null && n !== d.expectedCount ? `<p class="note err">예상 ${d.expectedCount}건과 달라요</p>` : '';
     return `<div class="card plain"><div><b>${d.label}</b>
       <p class="mu" style="white-space:normal">${d.file} · ${n}건</p>
-      <p class="mu" style="white-space:normal">${d.origin}</p>
-      <p class="mu" style="white-space:normal">저장 위치: ${d.storage}</p>${warn}</div>
+      <p class="mu" style="white-space:normal">${sentText(d.origin)}</p>
+      <p class="mu" style="white-space:normal">저장 위치: ${sentText(d.storage)}</p>${warn}</div>
       <span class="tags">${tag(d.flag)}</span><button class="chip dl" data-id="${d.id}" data-file="${d.file.split('/').pop()}">내려받기</button></div>`;
   }).join('');
 
   $('#flagList').innerHTML = Object.entries(manifest.flags).map(([k, f]) =>
-    `<div class="card plain"><div><b>${f.name}</b><p class="mu" style="white-space:normal">${f.desc}</p></div><span class="tags">${tag(k)}</span></div>`).join('');
+    `<div class="card plain"><div><b>${f.name}</b><p class="mu" style="white-space:normal">${sentText(f.desc)}</p></div><span class="tags">${tag(k)}</span></div>`).join('');
   $('#fieldList').innerHTML = manifest.fields.map(f =>
-    `<div class="card plain"><div><b>${f.name}</b><p class="mu" style="white-space:normal">${f.label}</p></div><span class="tags"><span class="type-tag ft-${f.class === 'managed' ? 'api' : f.class}">${manifest.classes[f.class]}</span></span></div>`).join('');
+    `<div class="card plain"><div><b>${f.name}</b><p class="mu" style="white-space:normal">${sentText(f.label)}</p></div><span class="tags"><span class="type-tag ft-${f.class === 'managed' ? 'api' : f.class}">${manifest.classes[f.class]}</span></span></div>`).join('');
 
   const c = window.LAST_CHECK;
   $('#checkBox').innerHTML = c
@@ -105,7 +107,7 @@ fetch('../data/api_meta.json', { cache: 'no-cache' }).then(r => { if (!r.ok) thr
   $('#apiWhen').innerHTML = `<b>API에서 받은 시각</b> · ${esc(m.fetchedAtKST || m.fetchedAt)} (한국 시간)`;
   $('#apiInfo').textContent = `${(m.years || []).join(', ')}년 · 원본 ${m.rawCount}건 → 화면용 J ${m.savedJ}건 + A ${m.savedA}건으로 가공`;
 }).catch(() => {
-  $('#apiWhen').textContent = '받은 시각 기록이 아직 없어요 (tools/fetch_api.mjs 를 실행하면 기록돼요)';
+  $('#apiWhen').innerHTML = '받은 시각 기록이 아직 없어요<br>(tools/fetch_api.mjs 를 실행하면 기록돼요)';
   $('#apiInfo').textContent = '';
 });
 const apiErr = m => { const e = $('#apiErr'); e.textContent = m || ''; e.hidden = !m; };

@@ -94,7 +94,7 @@ async function run() {
     const fx = res.fixed && res.fixed.n;
     $('#verdict').innerHTML = F.hazards.length
       ? `<b>더 안전한 길을 찾지 못했어요</b>
-        <p>다른 길도 비교해 봤지만, 이 길보다 사고가 적으면서 많이 돌아가지 않는 길은 없었어요.${fx ? ` 사고 다발지점 ${fx}곳은 <span class="nw">출발지·도착지</span> 근처라 어떤 길로 가도 지나요.` : ''}</p>
+        <p>다른 길도 비교해 봤지만,<br>이 길보다 사고가 적으면서<br>많이 돌아가지 않는 길은 없었어요.${fx ? `<br>사고 다발지점 ${fx}곳은 <span class="nw">출발지·도착지</span> 근처라<br>어떤 길로 가도 지나요.` : ''}</p>
         <div class="delta"><div><b>${F.minutes}분</b><span>소요 시간</span></div><div><b>${F.km}km</b><span>거리</span></div><div><b>${F.hazards.length}곳 · ${F.score}건</b><span>지나는 사고</span></div></div>`
       : `<b>지나는 사고 다발지점이 없어요</b><p>이 길 주변에는 등록된 사고 다발지점이 없어요.</p>
         <div class="delta"><div><b>${F.minutes}분</b><span>소요 시간</span></div><div><b>${F.km}km</b><span>거리</span></div></div>`;
@@ -109,7 +109,7 @@ async function run() {
   }
   $('#verdict').hidden = false;
   paintEvidence(F, S);
-  $('#basis').innerHTML = `안전 경로는 시간이 많이 늘지 않는 길 중 사고 기록이 가장 적은 길이에요. ${DATA_STATUS.year ? nwText(DATA_STATUS.yearFrom + '–' + DATA_STATUS.year + ' 누적') + ' ' : ''}공공 사고 데이터 기준이며 안전을 보장하지는 않아요.`;
+  $('#basis').innerHTML = `안전 경로는 시간이 많이 늘지 않는 길 중<br>사고 기록이 가장 적은 길이에요.<br>${DATA_STATUS.year ? nwText(DATA_STATUS.yearFrom + '–' + DATA_STATUS.year + ' 누적') + ' ' : ''}공공 사고 데이터 기준이며<br>안전을 보장하지는 않아요.`;
   $('#basis').hidden = false;
   paintCandidates();
   paintMap();

@@ -26,7 +26,7 @@
   <main class="page home">
     <section class="intro">
       <h1>더 안전한 이동을 위한 선택,<br><em>Safe Drive</em></h1>
-      <p>사고 위험 정보를 바탕으로 목적지까지의 안전한 경로를 찾아보세요.</p>
+      <p>사고 위험 정보를 바탕으로<br>목적지까지의 안전한 경로를 찾아보세요.</p>
     </section>
 
     <section class="box route-box" id="route" aria-label="경로 검색">
@@ -41,6 +41,18 @@
       <div class="route-actions">
         <button class="btn" id="useMe" type="button"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"/></svg>현재 위치</button>
         <button class="btn dk" id="goRoute" disabled>경로 검색</button>
+      </div>
+    </section>
+
+    <section class="section bn" id="banner" role="region" aria-roledescription="carousel" aria-label="Safe Drive 안내">
+      <div class="bn-track" tabindex="-1"></div>
+      <div class="bn-bar">
+        <div class="bn-dots"></div>
+        <div class="bn-ctl">
+          <button type="button" class="bn-btn" id="bnPrev" aria-label="이전 배너"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button type="button" class="bn-btn" id="bnPlay" aria-label="자동 넘김 멈추기" aria-pressed="false"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+          <button type="button" class="bn-btn" id="bnNext" aria-label="다음 배너"><svg class="ico s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
       </div>
     </section>
 
@@ -92,6 +104,7 @@
 <script src="js/route-api.js"></script>
 <script src="js/suggest.js"></script>
 <script src="js/map.js"></script>
+<script src="js/banner.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>

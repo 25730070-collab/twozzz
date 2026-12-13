@@ -102,6 +102,25 @@ try {
     await ctx.close();
   }
 
+  /* 문장·뜻이 끝나는 자리에서 줄을 바꾼다 (요청: 괄호 앞 · '바탕으로' 뒤 · '기준' 뒤 · '다발지역.' 뒤) */
+  {
+    const ctx = await newCtx(390, false);
+    const p = await open(ctx, 'index.html');
+    const hero = await p.evaluate(() => document.querySelector('.intro p').innerHTML);
+    check('홈: 안내 문구는 "바탕으로" 뒤에서 줄이 바뀐다', /바탕으로<br>목적지까지의/.test(hero), hero);
+    const url = await p.evaluate(async () => { const rows = await loadHazards(); const s = rows.find(x => x.pnt && x.pnt.detail && x.source !== 'user' && pntAdvice(x)); return s ? segUrl(s.segmentId) : null; });
+    check('시험용 구간(사고 유형·운전 팁이 있는 구간)을 찾았다', !!url, String(url));
+    if (url) {
+      await p.goto(B + 'pages/' + url.replace(/^.*pages\//, '')); await p.waitForTimeout(1500);
+      const d = await p.evaluate(() => ({ tip: document.getElementById('pntTip').innerHTML, note: document.getElementById('pntNote').innerHTML, meta: document.getElementById('metaSum').innerHTML,
+        tipLines: (() => { const e = document.getElementById('pntTip'), rg = document.createRange(); rg.selectNodeContents(e); return new Set([...rg.getClientRects()].filter(x => x.width > 1).map(x => Math.round(x.top / 4))).size; })() }));
+      check('상세: 운전 팁은 괄호 앞에서 줄이 바뀐다', /^운전 팁 · .+<br>\(가장 많은 사고 유형: .+\)$/.test(d.tip) && d.tipLines === 2, d.tip + ' / ' + d.tipLines);
+      check('상세: 사고 유형 출처 문구는 "기준" 뒤에서 줄이 바뀌고 다음 줄은 연도로 시작한다', /기준<br><span class="nw">\d{4}년까지 과거 3년 ·<\/span>/.test(d.note), d.note);
+      check('상세: 출처 문구는 "다발지역." 뒤에서 줄이 바뀐다', /다발지역\.<br>위험등급은/.test(d.meta), d.meta);
+    }
+    await ctx.close();
+  }
+
   check('자바스크립트 오류가 없다', errs.length === 0, errs.slice(0, 3).join(' | '));
 } finally { await browser.close(); server.close(); }
 console.log(`\n${pass} 통과 · ${fail} 실패`);

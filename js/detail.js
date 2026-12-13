@@ -50,9 +50,10 @@ if (seg.pnt && seg.pnt.detail) {
   $('#pntTypes').innerHTML = types.slice(0, 6).map(([n, c]) => `<div class="tb"><span class="tn">${esc(n)}</span><span class="tv">${c}건</span><span class="bar"><i style="width:${Math.max(c / top * 100, 4)}%"></i></span></div>`).join('')
     || '<p class="mu">사고 유형 정보가 없어요</p>';
   $('#pntCas').innerHTML = PNT_SUM.map(([k, l]) => `<div><b>${dt[k] ?? 0}<small>명</small></b><span class="mu">${l}</span></div>`).join('');
-  $('#pntNote').textContent = `국토교통부 사고다발지점 「${p.name}」 기준 · ${p.year}년까지 과거 3년 · 개별 사고 ${dt.accidents}건 · 이 구간에서 약 ${p.distM}m`;
+  /* 줄바꿈: '기준' 뒤에서 한 번 끊고, 아래 줄은 · 단위로 묶어 숫자와 단위가 갈라지지 않게 */
+  $('#pntNote').innerHTML = `국토교통부 사고다발지점 「${esc(p.name)}」 기준<br>${nwText(`${esc(p.year)}년까지 과거 3년 ·`)} ${nwText(`개별 사고 ${esc(dt.accidents)}건 ·`)} ${nwText(`이 구간에서 약 ${esc(p.distM)}m`)}`;
   const tip = pntAdvice(seg), topName = types.length ? types[0][0].split(' · ').pop() : '';
-  if (tip) { $('#pntTip').textContent = `운전 팁 · ${tip} (가장 많은 사고 유형: ${topName})`; $('#pntTip').hidden = false; }
+  if (tip) { $('#pntTip').innerHTML = `운전 팁 · ${esc(tip)}<br>(가장 많은 사고 유형: ${esc(topName)})`; $('#pntTip').hidden = false; }
   $('#pntBox').hidden = false;
 }
 
@@ -63,9 +64,9 @@ else if (seg.source !== 'user') {                          // 사고 유형 칸�
 }
 
 /* 출처 한 줄 (구간 데이터의 종류에 맞게) */
-$('#metaSum').textContent = seg.source === 'user'
-  ? '사용자가 제보한 구간이에요. 확인되지 않은 정보일 수 있어요'
-  : '사고 건수 출처 · 도로교통공단 지자체별 교통사고 다발지역. 위험등급은 수집한 구간의 사고 건수를 비교한 상대 등급이에요';
+$('#metaSum').innerHTML = seg.source === 'user'
+  ? '사용자가 제보한 구간이에요.<br>확인되지 않은 정보일 수 있어요'
+  : '사고 건수 출처 · 도로교통공단 지자체별 교통사고 다발지역.<br>위험등급은 수집한 구간의 사고 건수를 비교한 상대 등급이에요';
 
 /* 같은 구의 다른 구간 */
 const sameGu = (await loadHazards()).filter(s => s.segmentId !== seg.segmentId && guOf(s) === guOf(seg));
