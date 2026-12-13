@@ -7,6 +7,18 @@ const HOME_URL = document.body.dataset.page === 'home' ? 'index.html' : '../inde
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const qs = () => new URLSearchParams(location.search);
+/* ── 한글 줄바꿈 도우미 (보이는 글자는 그대로, 끊어도 되는 자리만 정한다) ──
+   roadHtml : 도로명은 '(' 앞에서 먼저 줄을 바꾸고, '부근)' 만 따로 남지 않게 하며, 아주 길 때만 '…역 / 교차로 부근)' 처럼 끊는다
+   nwText   : 한 덩어리로 묶는다 ('사고 396건'·'2019–2025 누적' 처럼 숫자와 단위가 갈라지면 안 되는 말)
+   accText  : '사고 N건' 묶음 (숫자 칸은 .accidentCount 로 남긴다)
+   arrowText: '출발 → 도착' 에서 화살표를 도착지 앞에 붙여 둔다 (화살표만 줄 끝에 남지 않게) */
+const roadHtml = n => esc(n)
+  .replace(/\(/g, '<wbr>(')                                              // 동 이름 / (장소 …) 에서 먼저 끊는다
+  .replace(/( (?:부근|인근)\))$/, '<span class="nw">$1</span>')            // '부근)'·'인근)' 만 따로 줄에 남지 않게 앞 낱말에 붙인다
+  .replace(/\(([^ )]+?)(교차로|사거리|오거리|삼거리|네거리)(?=<span)/, (m, a, b) => a.length + b.length >= 9 ? `(${a}<wbr>${b}` : m);   // 한 줄에 안 들어갈 만큼 길 때만 '…역 / 교차로 부근)' 처럼 끊는다
+const nwText = t => `<span class="nw">${t}</span>`;
+const accText = (n, pre = '사고') => `<span class="nw">${pre} <span class="accidentCount">${n}</span>건</span>`;
+const arrowText = (o, d) => `${esc(o)} →&nbsp;${esc(d)}`;
 const guOf = s => (s.address || '').split(' ')[1] || '구 정보 없음';
 
 /* ---------- 아이콘 : 한 가지 선형 스타일 (24px · 선 1.9) ---------- */
@@ -91,7 +103,7 @@ const typeBadge = (s, key) => { const t = fieldType(s, key); return t ? `<span c
 /* 표준 빈 화면 : 아이콘 + 한 줄 설명 + 해결 방법 안내 + 버튼 (검색 결과 없음·데이터 없음 공통) */
 const EMPTY_ICON = '<svg viewBox="0 0 120 72" width="120" height="72" aria-hidden="true"><rect x="1" y="1" width="118" height="70" rx="14" fill="#f8fafc"/><path d="M46 70 54 8M74 70 66 8" stroke="#cbd5e1" stroke-width="3" fill="none"/><path d="M60 62V52M60 42V32M60 22V12" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/><circle cx="92" cy="26" r="11" fill="#fff" stroke="#2563eb" stroke-width="3"/><path d="m100 34 9 9" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/></svg>';
 /* 연도 표기 : 누적 장소는 '2019–2023 누적', 그 외는 'N년' */
-const yearText = s => isNil(s.year) ? '' : (s.years && s.years.length > 1 ? `${s.yearFrom}–${s.yearTo} 누적` : `${s.years ? s.years[0] : s.year}년`);
+const yearText = s => isNil(s.year) ? '' : (s.years && s.years.length > 1 ? nwText(`${s.yearFrom}–${s.yearTo} 누적`) : nwText(`${s.years ? s.years[0] : s.year}년`));
 function emptyState({ title, tips = [], actions = [] }) {
   return `<div class="empty">${EMPTY_ICON}<b>${title}</b>
     ${tips.length ? `<ul>${tips.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
@@ -100,8 +112,8 @@ function emptyState({ title, tips = [], actions = [] }) {
 
 function segCard(s) {
   return `<div class="card" data-href="${segUrl(s.segmentId)}" data-segment-id="${s.segmentId}">
-    <div><b class="roadName">${esc(s.roadName)}</b>
-      <p class="mu">${guOf(s)}${isNil(s.year) || (s.years && s.years.length > 1) ? '' : ` · ${yearText(s)}`} · ${isNil(s.accidentCount) ? '사고 건수 정보 없음' : `${s.years && s.years.length > 1 ? '누적 ' : ''}사고 <span class="accidentCount">${s.accidentCount}</span>건`}</p></div>
+    <div><b class="roadName">${roadHtml(s.roadName)}</b>
+      <p class="mu">${guOf(s)}${isNil(s.year) || (s.years && s.years.length > 1) ? '' : ` · ${yearText(s)}`} · ${isNil(s.accidentCount) ? '사고 건수 정보 없음' : accText(s.accidentCount, `${s.years && s.years.length > 1 ? '누적 ' : ''}사고`)}</p></div>
     <span class="tags">${srcBadge(s)}${levelBadge(s.riskLevel)}</span></div>`;
 }
 
@@ -244,7 +256,7 @@ topBtn.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }))
 
 /* ---------- 경로 ---------- */
 const routeCard = (r, extra = '') => `<div class="card" data-href="${BASE}compare.html?origin=${encodeURIComponent(r.origin)}&destination=${encodeURIComponent(r.destination)}">
-  <div><b>${esc(r.origin)} → ${esc(r.destination)}</b><p class="mu">빠른 경로 · 안전 경로 비교 ${extra}</p></div><span class="go">${ico('next', 's')}</span></div>`;
+  <div><b>${arrowText(r.origin, r.destination)}</b><p class="mu">빠른 경로 · 안전 경로 비교 ${extra}</p></div><span class="go">${ico('next', 's')}</span></div>`;
 const TYPE_LABEL = { fast: '빠른 경로', safe: '안전 경로' };
 const pair = (o, d) => `origin=${encodeURIComponent(o)}&destination=${encodeURIComponent(d)}`;
 const compareUrl = r => `${BASE}compare.html?${pair(r.origin, r.destination)}`;

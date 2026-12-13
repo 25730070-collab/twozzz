@@ -1,6 +1,7 @@
 /* devices.mjs — 여러 기기 크기(폰 12종·태블릿·노트북·가로 모드)에서 하단 탭바/하단 막대가 화면 아래에 붙는지, 끝까지 스크롤해도 내용이 가려지지 않는지, 가로로 넘치지 않는지 확인한다.  실행: npm run test:devices */
 import { chromium } from 'playwright'; import http from 'http'; import fs from 'fs'; import path from 'path';
-const root='/home/claude/w/proj';
+import { fileURLToPath } from 'url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');   // 이 파일이 있는 프로젝트 폴더 (경로 고정 없음)
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(new URL(q.url,'http://x').pathname);if(p.endsWith('/'))p+='index.html';const f=path.join(root,p);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.statusCode=404;return r.end()}const t={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'}[path.extname(f)]||'application/octet-stream';r.setHeader('content-type',t+';charset=utf-8');r.end(fs.readFileSync(f))}).listen(0);
 await new Promise(r=>srv.on('listening',r));
 const B=`http://127.0.0.1:${srv.address().port}/`;

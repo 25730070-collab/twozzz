@@ -18,7 +18,7 @@
 .subhead{position:sticky;top:calc(var(--hd) + var(--st));z-index:var(--z-sub);height:var(--sub);display:flex;align-items:center;gap:var(--sp2);padding:0 var(--gut);background:var(--pn);border-bottom:1px solid var(--line)}
 .subhead .ic{width:40px;height:40px;margin-left:-10px;border:0;background:none;border-radius:var(--rm);display:flex;align-items:center;justify-content:center}
 .subhead .ic:hover{background:var(--bg)}
-.subhead b{flex:1;min-width:0;font-size:var(--fs-card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subhead b{flex:1;min-width:0;font-size:var(--fs-card);line-height:1.25;text-wrap:balance}   /* 긴 제목은 두 줄까지 (높이 48px 안에 들어감) */
 .subhead .right{flex:none;font-size:var(--fs-cap);color:var(--tx2)}
 
 /* 목록 화면 : 검색 + 필터 바 (헤더 아래 고정) */

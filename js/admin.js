@@ -23,7 +23,7 @@ function paint(sum, users, reps) {
     <p>마지막 데이터 동기화: ${sum.lastBatch ? `${fmtFull(sum.lastBatch.ranAt)} · 추가 ${sum.lastBatch.added} · 삭제 ${sum.lastBatch.removed} · 변경 ${sum.lastBatch.changed} · ${sum.lastBatch.applied ? '반영함' : '미리보기만'}` : '기록 없음'}</p>`;
   $('#admUsers').innerHTML = users.length ? users.map(u => `<div class="card plain"><div><b>${esc(u.nickname)}</b><p class="mu" style="white-space:normal">${esc(u.email)} · 가입 ${fmtFull(u.createdAt)}<br>마지막 로그인 ${fmtFull(u.lastLoginAt)} · 제보 ${u.reports}건</p></div>
     <button class="chip" data-del="user" data-id="${esc(u.uid)}" data-name="${esc(u.nickname)}">삭제</button></div>`).join('') : '<p class="mu">가입한 회원이 없어요</p>';
-  $('#admReports').innerHTML = reps.length ? reps.map(r => `<div class="card plain"><div><b>${esc(r.roadName)}</b><p class="mu" style="white-space:normal">${esc(r.address)} · ${r.accidentCount == null ? '건수 없음' : r.accidentCount + '건'} · ${esc(r.by)} · ${fmtFull(r.createdAt)}</p></div>
+  $('#admReports').innerHTML = reps.length ? reps.map(r => `<div class="card plain"><div><b>${roadHtml(r.roadName)}</b><p class="mu" style="white-space:normal">${esc(r.address)} · ${r.accidentCount == null ? '건수 없음' : r.accidentCount + '건'} · ${esc(r.by)} · ${fmtFull(r.createdAt)}</p></div>
     <span class="tags">${RL(r.riskLevel)}</span><button class="chip" data-del="report" data-id="${esc(r.id)}" data-name="${esc(r.roadName)}">삭제</button></div>`).join('') : '<p class="mu">등록된 제보가 없어요</p>';
 }
 async function load() {

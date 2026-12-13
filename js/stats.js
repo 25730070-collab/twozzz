@@ -62,8 +62,8 @@ async function start() {
   $('#st-loading').hidden = true;
   if (!ROWS.length) { $('#st-error').hidden = false; $('#basis').textContent = ''; return; }
   YEAR = DATA_STATUS.year;
-  $('#basis').textContent = `${YEAR ? DATA_STATUS.yearFrom + '–' + YEAR + ' 누적' : '수집된 데이터'} 기준 · 위험 장소 ${ROWS.length}곳`;
-  $('#basisLong').innerHTML = `도로교통공단 지자체별 교통사고 다발지역(서울) ${YEAR ? DATA_STATUS.yearFrom + '–' + YEAR + '년' : ''} 데이터를 같은 장소(반경 150m)끼리 묶어 누적한 값이에요. 연도별 목록은 그 해 다발지역으로 뽑힌 곳만 담고 있어서, 목록에 없는 해는 0건이 아니라 '뽑히지 않음'이에요. 위험도(안전~매우 위험)는 구간별 사고 건수를 4분위로 나눈 상대 등급이며, 별도의 안전 점수는 만들지 않아요. 사용자 제보는 통계에서 제외해요.`;
+  $('#basis').innerHTML = `${YEAR ? nwText(DATA_STATUS.yearFrom + '–' + YEAR + ' 누적') : '수집된 데이터'} 기준 · 위험 장소 ${ROWS.length}곳`;
+  $('#basisLong').innerHTML = `도로교통공단 지자체별 교통사고 다발지역(서울) ${YEAR ? nwText(DATA_STATUS.yearFrom + '–' + YEAR + '년') : ''} 데이터를 같은 장소(반경 150m)끼리 묶어 누적한 값이에요. 연도별 목록은 그 해 다발지역으로 뽑힌 곳만 담고 있어서, 목록에 없는 해는 0건이 아니라 '뽑히지 않음'이에요. 위험도(안전~매우 위험)는 구간별 사고 건수를 4분위로 나눈 상대 등급이며, 별도의 안전 점수는 만들지 않아요. 사용자 제보는 통계에서 제외해요.`;
   stBody.hidden = false; render();
 }
 start();

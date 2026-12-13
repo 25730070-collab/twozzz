@@ -12,7 +12,7 @@ let cams = null, camList = [], t0 = Date.now();                    // cams: 공�
 let tm = null, tileGen = 0;                          // tm: 실제 지도(타일) 상태. 지도를 못 불러오면 null 이고 약식 경로 그림(SVG)을 쓴다
 const said = new Set(), hz = [];                      // hz[i].state: wait | near | done
 
-$('#headerTitle').textContent = `${o} → ${d}`;
+$('#headerTitle').innerHTML = arrowText(o, d);
 $('#typeBadge').textContent = TYPE_LABEL[type];
 
 const fmtDist = m => m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.max(Math.round(m / 10) * 10, 0)}m`;
@@ -145,8 +145,8 @@ function setup() {
   });
   $('#pointList').innerHTML = hz.map((x, i) =>
     `<div class="tl-item wait" id="pt${i}" data-i="${i}"><span class="tl-n r${x.h.seg.riskLevel}">${i + 1}</span>
-      <div><div class="tl-top"><b>${esc(x.h.seg.roadName)}</b></div>
-        <p class="mu">출발 후 ${(x.h.at / 1000).toFixed(1)}km · 사고 ${x.h.seg.accidentCount}건 · <span class="pt-state">대기</span></p>${pntBrief(x.h.seg) ? `<p class="mu">${esc(pntBrief(x.h.seg))}</p>` : ''}</div></div>`).join('')
+      <div><div class="tl-top"><b>${roadHtml(x.h.seg.roadName)}</b></div>
+        <p class="mu">출발 후 ${(x.h.at / 1000).toFixed(1)}km · ${nwText(`사고 ${x.h.seg.accidentCount}건`)} · <span class="pt-state">대기</span></p>${pntBrief(x.h.seg) ? `<p class="mu">${esc(pntBrief(x.h.seg))}</p>` : ''}</div></div>`).join('')
     || '<p class="mu" style="padding:14px 0">이 경로에는 알려진 위험 구간이 없어요</p>';
   paint(); paintNote();
   initTiles();

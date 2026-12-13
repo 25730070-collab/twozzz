@@ -34,8 +34,8 @@
 .card{display:flex;gap:var(--sp3);min-height:68px;padding:var(--sp3) 0;box-sizing:border-box;border-bottom:1px solid var(--line);cursor:pointer;align-items:center}
 .card:last-child{border-bottom:0}
 .card > div{flex:1 1 0;min-width:0}
-.card b{display:block;font-size:var(--fs-card);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .mu{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.card b{display:block;font-size:var(--fs-card);line-height:1.4}                                   /* 긴 구간명은 말줄임(…) 대신 줄을 바꿔 끝까지 보여 준다 */
+.card .mu{display:block;margin-top:2px}
 .card > span,.card > button,.card > a{flex:none}
 .card.plain{cursor:default}
 .card .go{color:var(--tx2);display:flex}
@@ -144,7 +144,7 @@
 .tl-item:last-child{border-bottom:0}
 .tl-item > div{flex:1;min-width:0}
 .tl-top{display:flex;align-items:center;gap:var(--sp2)}
-.tl-top b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-top b{flex:1;min-width:0}
 .tl-n{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:700;font-size:var(--fs-cap);text-align:center;line-height:26px;background:var(--tx2)}
 .tl-n.r1{background:var(--r1)}.tl-n.r2{background:var(--r2);color:#1e293b}.tl-n.r3{background:var(--r3)}.tl-n.r4{background:var(--r4)}
 .advice{margin-top:4px;font-size:var(--fs-body);line-height:1.5}
@@ -161,7 +161,7 @@
 /* 사고 유형 막대 : 이름(남는 폭, 말줄임) · 건수 / 아래 막대 */
 .tbars{margin-top:var(--sp2)}
 .tb{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp3);row-gap:6px;padding:10px 0;font-size:var(--fs-cap)}
-.tb .tn{min-width:0;color:var(--tx);font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb .tn{min-width:0;color:var(--tx);font-weight:600;font-size:14px}
 .tb .tv{color:var(--tx2);white-space:nowrap}
 .tb .bar{grid-column:1 / -1;height:8px;border-radius:99px;background:var(--bg);overflow:hidden}
 .tb .bar i{display:block;height:100%;background:var(--brand);border-radius:99px}
@@ -177,7 +177,7 @@
 .sug[hidden]{display:none}
 .sug li{padding:10px var(--sp3);border-radius:var(--rs);cursor:pointer;min-height:44px}
 .sug li b{display:block;font-size:var(--fs-body);font-weight:600}
-.sug li span{display:block;font-size:var(--fs-cap);color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug li span{display:block;font-size:var(--fs-cap);color:var(--tx2)}
 .sug li.on,.sug li:active{background:var(--brand-t)}
 
 /* 비교한 후보 경로 (펼치기) */
